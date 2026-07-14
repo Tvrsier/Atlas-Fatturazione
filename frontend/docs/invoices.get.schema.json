@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gestpro.local/schemas/invoices.get.schema.json",
+  "title": "Invoices GET response",
+  "description": "JSON Schema for the response body returned by GET /invoices. The backend may return either a plain array of invoices or an object wrapper with one of the common collection keys and optional last_invoice_number metadata.",
+  "anyOf": [
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/invoice"
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["data"],
+      "properties": {
+        "last_invoice_number": { "$ref": "#/$defs/last_invoice_number" },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/invoice"
+          }
+        },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "perPage": { "type": ["integer", "null"], "minimum": 1 },
+        "total": { "type": ["integer", "null"], "minimum": 0 },
+        "count": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["items"],
+      "properties": {
+        "last_invoice_number": { "$ref": "#/$defs/last_invoice_number" },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/invoice"
+          }
+        },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "perPage": { "type": ["integer", "null"], "minimum": 1 },
+        "total": { "type": ["integer", "null"], "minimum": 0 },
+        "count": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["invoices"],
+      "properties": {
+        "last_invoice_number": { "$ref": "#/$defs/last_invoice_number" },
+        "invoices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/invoice"
+          }
+        },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "perPage": { "type": ["integer", "null"], "minimum": 1 },
+        "total": { "type": ["integer", "null"], "minimum": 0 },
+        "count": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["results"],
+      "properties": {
+        "last_invoice_number": { "$ref": "#/$defs/last_invoice_number" },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/invoice"
+          }
+        },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "perPage": { "type": ["integer", "null"], "minimum": 1 },
+        "total": { "type": ["integer", "null"], "minimum": 0 },
+        "count": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  ],
+  "$defs": {
+    "invoice": {
+      "type": "object",
+      "description": "Minimal invoice object used by the frontend list view. Additional backend-specific fields are allowed.",
+      "properties": {
+        "id": {
+          "type": ["string", "number"],
+          "description": "Invoice identifier or invoice number"
+        },
+        "invoiceId": { "type": ["string", "number"] },
+        "number": { "type": ["string", "number"] },
+        "invoiceNumber": { "type": ["string", "number"] },
+        "docNumber": { "type": ["string", "number"] },
+        "client": {
+          "type": ["string", "object"],
+          "description": "Client display name or an object containing client data"
+        },
+        "clientName": { "type": ["string", "object"] },
+        "customer": { "type": ["string", "object"] },
+        "companyName": { "type": ["string", "object"] },
+        "recipient": { "type": ["string", "object"] },
+        "date": { "type": ["string", "number"] },
+        "invoiceDate": { "type": ["string", "number"] },
+        "issuedAt": { "type": ["string", "number"] },
+        "amount": { "type": ["number", "string"] },
+        "total": { "type": ["number", "string"] },
+        "grandTotal": { "type": ["number", "string"] },
+        "totalAmount": { "type": ["number", "string"] },
+        "status": { "type": ["string", "number"] },
+        "state": { "type": ["string", "number"] },
+        "type": { "type": ["string", "number"] },
+        "documentType": { "type": ["string", "number"] },
+        "docType": { "type": ["string", "number"] },
+        "kind": { "type": ["string", "number"] }
+      },
+      "additionalProperties": true
+    },
+    "last_invoice_number": {
+      "type": ["string", "number", "null"],
+      "description": "Last invoice number used by the frontend to propose the next invoice number."
+    }
+  },
+  "examples": [
+    [
+      {
+        "id": "INV-1",
+        "client": "Demo S.r.l.",
+        "date": "2025-01-01",
+        "amount": 100,
+        "status": "draft",
+        "type": "Fattura"
+      }
+    ],
+    {
+      "data": [
+        {
+          "id": "INV-1",
+          "client": "Demo S.r.l.",
+          "date": "2025-01-01",
+          "amount": 100,
+          "status": "draft",
+          "type": "Fattura"
+        }
+      ],
+      "page": 1,
+      "perPage": 20,
+      "total": 1,
+      "last_invoice_number": "2026-001"
+    }
+  ]
+}
+

@@ -1,11 +1,6 @@
 # Backlog operativo locale: istruzioni e checkpoint non destinati al repository.
 /project-management/
-
-# Repository Git indipendenti della workspace.
-/backend/
-/frontend/
-/shared-python/
-/workers/
+/local-backup/
 
 # Stato locale degli strumenti.
 /.agents/

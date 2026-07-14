@@ -1,0 +1,65 @@
+@page {
+  size: A4;
+  margin: 15mm 15mm 20mm 15mm;
+}
+
+html { font-family: Helvetica, Arial, sans-serif; color: #17202a; font-size: 9.5pt; }
+body { margin: 0; }
+p { margin: 0; padding: 0; }
+
+.document-header { width: 100%; border-bottom: 2px solid #087f8c; padding-bottom: 4mm; }
+.brand-cell { width: 62%; vertical-align: top; }
+.brand { width: auto; }
+.brand-mark { width: 14mm; height: 14mm; padding: 4mm 2mm; text-align: center; vertical-align: middle; color: #ffffff; background: #087f8c; font-size: 15pt; font-weight: bold; }
+.seller-name { font-size: 13pt; font-weight: bold; padding-left: 3mm; }
+.brand-caption { color: #687785; padding: 1mm 0 0 3mm; }
+.document-identity { width: 38%; text-align: right; vertical-align: top; }
+.eyebrow, .section-label { color: #087f8c; font-size: 7.5pt; font-weight: bold; letter-spacing: 1px; }
+h1 { margin: 1mm 0; font-size: 24pt; line-height: 1; color: #075d68; }
+.issue-date { color: #687785; }
+
+.parties { width: 100%; margin: 5mm 0; }
+.party { width: 48%; vertical-align: top; padding: 2.5mm; background: #f4f7f8; color: #40505d; line-height: 1.15; }
+.party-spacer { width: 4%; }
+.party.customer { background: #ffffff; border: 1px solid #dce4e8; }
+.party-name { display: inline-block; margin: 1mm 0; color: #17202a; font-size: 11pt; }
+
+.invoice-lines table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th { padding: 2mm; color: #ffffff; background: #075d68; font-size: 7.5pt; text-transform: uppercase; text-align: left; }
+td { padding: 1.4mm 2mm; border-bottom: 1px solid #dce4e8; vertical-align: top; }
+tbody tr:nth-child(even) { background: #fafcfc; }
+.line-number { width: 7%; color: #687785; }
+.numeric { text-align: right; white-space: nowrap; }
+.description-column { width: 36%; }
+.quantity-column { width: 11%; }
+.price-column { width: 16%; }
+.vat-column { width: 10%; }
+.amount-column { width: 20%; }
+.strong { font-weight: bold; }
+.line-note { color: #687785; font-size: 8pt; }
+
+.closing-grid { width: 100%; margin-top: 5mm; page-break-inside: avoid; }
+.details-column { width: 50%; vertical-align: top; }
+.closing-spacer { width: 8%; }
+.totals-column { width: 42%; vertical-align: top; }
+.info-block { padding: 2mm 0; border-top: 2px solid #087f8c; }
+.info-block h3 { margin: 1mm 0; font-size: 10pt; }
+.info-block p { margin: .4mm 0; color: #40505d; }
+.bank-code { font-family: Courier, monospace; font-size: 8.5pt; }
+.notice { margin-top: 2mm; padding: 2mm; background: #e8f5f6; color: #075d68; }
+.notice p { margin: 1.5mm 0 0; line-height: 1.35; }
+.totals-table { width: 100%; border-collapse: collapse; }
+.totals-table td { padding: 1.2mm 1mm; border-bottom: 1px solid #dce4e8; }
+.totals-table td:last-child { text-align: right; white-space: nowrap; }
+.totals-table .small td { color: #687785; font-size: 8pt; }
+.grand-total { margin-top: 2mm; padding: 3mm; color: #ffffff; background: #075d68; }
+.grand-total span { display: inline-block; width: 42%; }
+.grand-total strong { display: inline-block; width: 56%; text-align: right; font-size: 15pt; }
+.grand-total small { font-size: 8pt; font-weight: normal; }
+.amount-due { padding: 3mm 1mm; color: #075d68; font-weight: bold; }
+.amount-due strong { float: right; }
+
+footer { position: fixed; left: 0; right: 0; bottom: -14mm; padding-top: 3mm; border-top: 1px solid #dce4e8; color: #687785; font-size: 7.5pt; }
+.page-number { float: right; }

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Fattura {{ invoice.invoice_number }}</title>
+</head>
+<body>
+  <table class="document-header"><tr>
+    <td class="brand-cell">
+      <table class="brand"><tr><td class="brand-mark">GP</td><td>
+        <div class="seller-name">{{ invoice.seller.name }}</div>
+        <div class="brand-caption">Documento commerciale</div>
+      </td></tr></table>
+    </td>
+    <td class="document-identity">
+      <div class="eyebrow">FATTURA</div>
+      <h1>{{ invoice.invoice_number }}</h1>
+      <div class="issue-date">Emessa il {{ invoice.issue_date.strftime('%d/%m/%Y') }}</div>
+    </td>
+  </tr></table>
+
+  <table class="parties"><tr>
+    <td class="party seller">
+      <span class="section-label">DA</span><br>
+      <strong class="party-name">{{ invoice.seller.name }}</strong><br>
+      {{ invoice.seller.address.street }}{% if invoice.seller.address.street_number %}, {{ invoice.seller.address.street_number }}{% endif %}<br>
+      {{ invoice.seller.address.postal_code or '' }} {{ invoice.seller.address.city or '' }}{% if invoice.seller.address.province %} ({{ invoice.seller.address.province }}){% endif %} · {{ invoice.seller.address.country }}<br>
+      {% if invoice.seller.vat_number %}P. IVA {{ invoice.seller.vat_number }}<br>{% endif %}
+      {% if invoice.seller.tax_code and invoice.seller.tax_code != invoice.seller.vat_number %}Codice fiscale {{ invoice.seller.tax_code }}<br>{% endif %}
+      {% if invoice.seller.email %}{{ invoice.seller.email }}{% endif %}
+    </td>
+    <td class="party-spacer"></td>
+    <td class="party customer">
+      <span class="section-label">A</span><br>
+      <strong class="party-name">{{ invoice.customer.name }}</strong><br>
+      {{ invoice.customer.address.street }}<br>
+      {{ invoice.customer.address.postal_code or '' }} {{ invoice.customer.address.city or '' }}{% if invoice.customer.address.province %} ({{ invoice.customer.address.province }}){% endif %} · {{ invoice.customer.address.country }}<br>
+      {% if invoice.customer.vat_number %}P. IVA {{ invoice.customer.vat_number }}<br>{% endif %}
+      {% if invoice.customer.tax_code and invoice.customer.tax_code != invoice.customer.vat_number %}Codice fiscale {{ invoice.customer.tax_code }}<br>{% endif %}
+      {% if invoice.customer.recipient_code %}Codice destinatario {{ invoice.customer.recipient_code }}{% endif %}
+    </td>
+  </tr></table>
+
+  <section class="invoice-lines">
+    <table>
+      <thead>
+        <tr>
+          <th class="line-number">#</th>
+          <th class="description-column">Descrizione</th>
+          <th class="numeric quantity-column">Quantità</th>
+          <th class="numeric price-column">Prezzo</th>
+          <th class="numeric vat-column">IVA</th>
+          <th class="numeric amount-column">Importo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in invoice.lines %}
+        <tr>
+          <td class="line-number">{{ line.number }}</td>
+          <td class="description-column">
+            <strong>{{ line.description }}</strong>
+            {% if line.unit_of_measure %}<br><span class="line-note">Unità: {{ line.unit_of_measure }}</span>{% endif %}
+          </td>
+          <td class="numeric quantity-column">{{ line.quantity|number }}</td>
+          <td class="numeric price-column">{{ line.unit_price|money }} {{ invoice.currency }}</td>
+          <td class="numeric vat-column">{% if line.vat_nature %}{{ line.vat_nature }}{% else %}{{ line.vat_rate|number }}%{% endif %}</td>
+          <td class="numeric strong amount-column">{{ line.taxable_amount|money }} {{ invoice.currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <table class="closing-grid"><tr>
+    <td class="details-column">
+      {% if invoice.payment_details %}
+      <article class="info-block">
+        <div class="section-label">PAGAMENTO</div>
+        <h3>{{ invoice.payment_details.method }}</h3>
+        <p>Scadenza {{ invoice.payment_details.due_date.strftime('%d/%m/%Y') }}</p>
+        {% if invoice.payment_details.beneficiary %}<p>Beneficiario: {{ invoice.payment_details.beneficiary }}</p>{% endif %}
+        {% if invoice.payment_details.financial_institution %}<p>{{ invoice.payment_details.financial_institution }}</p>{% endif %}
+        {% if invoice.payment_details.iban %}<p class="bank-code">IBAN {{ invoice.payment_details.iban }}</p>{% endif %}
+        {% if invoice.payment_details.bic %}<p>BIC/SWIFT {{ invoice.payment_details.bic }}</p>{% endif %}
+      </article>
+      {% endif %}
+
+      {% if invoice.vat_collectability == 'S' %}
+      <article class="notice split-payment">
+        <strong>Scissione dei pagamenti</strong>
+        <p>IVA versata dal committente ai sensi dell’art. 17-ter del D.P.R. 633/1972.</p>
+      </article>
+      {% endif %}
+    </td>
+
+    <td class="closing-spacer"></td>
+    <td class="totals-column">
+      <table class="totals-table">
+      {% if invoice.vat_summaries %}
+        {% for summary in invoice.vat_summaries %}
+        <tr class="small"><td>IVA {% if summary.vat_nature %}{{ summary.vat_nature }}{% else %}{{ summary.vat_rate|number }}%{% endif %}</td><td>{{ summary.vat_amount|money }} {{ invoice.currency }}</td></tr>
+        {% endfor %}
+      {% endif %}
+        <tr><td>Imponibile</td><td>{{ invoice.taxable_amount|money }} {{ invoice.currency }}</td></tr>
+        <tr><td>IVA</td><td>{{ invoice.vat_amount|money }} {{ invoice.currency }}</td></tr>
+      </table>
+      <div class="grand-total">
+        <span>Totale fattura</span>
+        <strong>{{ invoice.total_amount|money }} <small>{{ invoice.currency }}</small></strong>
+      </div>
+      {% if invoice.vat_collectability == 'S' %}
+      <div class="amount-due">
+        <span>Da pagare</span>
+        <strong>{{ (invoice.total_amount - invoice.vat_amount)|money }} {{ invoice.currency }}</strong>
+      </div>
+      {% endif %}
+    </td>
+  </tr></table>
+
+  <footer>
+    <span>{{ invoice.seller.name }} · Fattura {{ invoice.invoice_number }}</span>
+    <span class="page-number">Pagina <pdf:pagenumber> di <pdf:pagecount></span>
+  </footer>
+</body>
+</html>

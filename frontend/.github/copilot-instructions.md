@@ -1,0 +1,1 @@
+Don't run a build after every change, check for errors with internal tools, build only for large changes.
