@@ -1,0 +1,128 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: launcher (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/backend/launcher.py",
+      "cwd": "${workspaceFolder}/backend",
+      "args": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "22000",
+        "--overwrite-env",
+        "--log-level",
+        "debug"
+      ],
+      "env": {
+        "SCOPE": "dev"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Backend: launcher (reload)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "uv run python launcher.py --host 127.0.0.1 --port 22000 --overwrite-env --reload --log-level debug",
+      "cwd": "${workspaceFolder}/backend",
+      "env": {
+        "SCOPE": "dev"
+      }
+    },
+    {
+      "name": "Frontend: localhost",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev:localhost",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Frontend: local mocked",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev:local-mocked",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Frontend: local ngrok",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev:local-ngrok",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Tests: backend",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "uv run pytest -q",
+      "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "Tests: frontend unit",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm test",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Frontend: integration tests",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run test:integration",
+      "cwd": "${workspaceFolder}/frontend",
+      "preLaunchTask": "Backend: wait until ready"
+    },
+    {
+      "name": "Tests: workers",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "uv run pytest -q",
+      "cwd": "${workspaceFolder}/workers"
+    },
+    {
+      "name": "Tests: shared Python",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "uv run pytest -q",
+      "cwd": "${workspaceFolder}/shared-python"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack: localhost (debug)",
+      "configurations": [
+        "Backend: launcher (debug)",
+        "Frontend: localhost"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Full stack: localhost (reload)",
+      "configurations": [
+        "Backend: launcher (reload)",
+        "Frontend: localhost"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Full stack: local ngrok",
+      "configurations": [
+        "Backend: launcher (reload)",
+        "Frontend: local ngrok"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Tests: frontend integration + backend",
+      "configurations": [
+        "Backend: launcher (debug)",
+        "Frontend: integration tests"
+      ],
+      "stopAll": true
+    }
+  ]
+}
