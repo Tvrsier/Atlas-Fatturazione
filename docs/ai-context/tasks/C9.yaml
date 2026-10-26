@@ -1,0 +1,50 @@
+schema_version: 1
+id: C9
+title: Obiettivi operativi e vincoli AWS
+description: 'Decisione parzialmente definita da D-007/D-008: DEV/integrazione KatanaLab e PROD AWS, TEST
+  AWS differito. Restano da approvare volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti;
+  non riaprire gli ambienti già decisi.'
+status: TODO
+priority: P0
+classification:
+- C
+dependencies:
+- C1
+scope:
+  in:
+  - Volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti misurabili approvati
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Modifiche applicative, a modelli o database
+  - Provisioning AWS, invii reali o pubblicazione contratti legali
+acceptance_criteria:
+- Volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti misurabili approvati
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Decisione C9 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
+- Distinguere ambienti già approvati da obiettivi operativi ancora aperti; nessun task portato RDY/DONE
+  per questo aggiornamento
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: PM con supporto tecnico/specialistico
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: TODO
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

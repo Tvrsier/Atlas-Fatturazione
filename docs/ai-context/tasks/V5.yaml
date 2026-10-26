@@ -1,0 +1,58 @@
+schema_version: 1
+id: V5
+title: Adapter SDI reale e qualificazione
+description: 'Attività futura da analizzare o autorizzare: Adapter reale esplicito, nessun fallback fake,
+  interoperabilità osservata e procedure operative. La creazione di questo file non autorizza la sua esecuzione.'
+status: BLK
+priority: P0
+classification:
+- A
+- B
+- C
+dependencies:
+- V3
+- A12
+- C6
+- B2
+- B3
+scope:
+  in:
+  - Adapter reale esplicito, nessun fallback fake, interoperabilità osservata e procedure operative
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Implementazione prima di RDY del PM
+  - Scope commerciale non approvato
+acceptance_criteria:
+- Adapter reale esplicito, nessun fallback fake, interoperabilità osservata e procedure operative
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Autorizzazione PM specifica per operazioni esterne, costi, credenziali e deployment; nessuna autorizzazione
+  attuale
+- Preparazione PROD/qualificazione secondo A12; TEST AWS V4 eventuale, non dipendenza obbligatoria
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+blocking_decisions:
+- C6
+- C10
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

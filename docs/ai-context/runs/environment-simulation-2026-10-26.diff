@@ -1,0 +1,3324 @@
+--- /dev/null
++++ b/docs/ai-context/AUTONOMOUS_EXECUTION.md
+@@ -0,0 +1,32 @@
++# Esecuzione autonoma — obiettivo futuro, non implementazione
++
++Fonte: D-010/D-011 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
++Il [protocollo task](tasks/README.md) resta invariato: solo PM imposta RDY e DONE,
++agenti soltanto RDY→JOB e JOB→REV/BLK; revisione umana obbligatoria prima dell'integrazione.
++
++## Obiettivo approvato
++
++- Finestra 00:00–08:00 nel contesto Europe/Rome.
++- Fino a due job leggeri e uno pesante nella finestra; non obbligo di saturare la capacità.
++- Preservare il 40% della quota settimanale.
++- Nessuna auto-approvazione di requisiti, merge o DONE.
++- Scheduler e controllo automatico della quota **non implementati**. Nessuna automazione
++  creata, agenti avviati o task resi RDY da questo aggiornamento.
++
++Il limite di tre job non implica tre esecuzioni simultanee: sequenza/concorrenza restano da
++progettare, compatibilmente con scope, quota e handoff a scrittore unico. La riserva del 40%
++non equivale a una quota notturna fissa: contano consumo settimanale già avvenuto e altri usi.
++
++## Informazioni necessarie prima di qualsiasi scheduler
++
++| Questione aperta | Responsabile proposto | Vincolo |
++| --- | --- | --- |
++| Definizione misurabile di leggero/pesante, stima durata/costo e ordine di selezione | PM + tecnico | Non dedurre dal nome o dalla priorità YAML |
++| Fonte attendibile quota, unità, settimana/reset e consumi esterni ad Atlas | PM + tecnico | Nessuna API di quota disponibile assunta; quota non letta ora |
++| Controllo prima dell'ammissione, margine d'errore e comportamento se la misura manca | PM + tecnico | Raccomandazione da approvare: niente nuovi avvii senza garanzia della riserva |
++| Job che supera 08:00, arresto/ripresa, ora legale e ripetizioni dello scheduler | PM + tecnico | Nessun kill automatico o semantica DST scelta implicitamente |
++| Coordinamento claim/worktree, concorrenza e revisione/integration | PM + coordinatore | Protocollo RDY/JOB e singolo scrittore handoff, niente acquisizioni duplicate |
++
++Il task [A11](tasks/A11.yaml), TODO/P2, raccoglie queste decisioni e propone un piano futuro.
++Non blocca PostgreSQL DEV, il progetto del fake o la prima verticale. Non autorizza a installare
++uno scheduler, modificare limiti dell'account o consumare quota con job di sviluppo.
+--- /dev/null
++++ b/docs/ai-context/CURRENT_STATE.md
+@@ -0,0 +1,81 @@
++# Stato corrente verificato
++
++Data: 2026-10-26. Base: `f5ca4af8778186869d052766b6f542143e9efc30`.
++Metodo: lettura, ricerca riferimenti, inventario e Git; non collaudo applicativo.
++Le analisi originali sono [archiviate](sources/architecture-assessment.md); gli entrypoint
++principali sono stati ricontrollati nella ricostruzione.
++
++Architettura confermata dal PM: **multirepo**, con frontend, backend e workers AWS Lambda
++([D-006](DECISIONS.md)). Nel checkout esaminato i comandi Git restituiscono una root unica:
++osservazione locale da non confondere con la decisione sull'organizzazione del progetto.
++La disposizione dei repository nell'installazione precedente non è stata recuperata.
++
++## Direzione approvata successiva alla baseline — non implementazione
++
++- D-007/D-008: DEV/integrazione KatanaLab, PostgreSQL via Tailscale `100.84.1.10`, credenziali
++  locali `.env` non versionate; PROD AWS; TEST AWS eventuale e differito. Nessuna raggiungibilità
++  o configurazione DB/AWS verificata. [Dettagli](ENVIRONMENTS.md).
++- D-009: Fake SDI stateful estremamente leggero a supporto della verticale, riusando codice
++  esistente. Non implementato; l'attuale FakeSdiClient non mantiene stato, ignora XML e non genera
++  notifiche né timeout dopo ricezione. [Piano e limiti](FAKE_SDI_PLAN.md).
++- D-010: obiettivo 00:00–08:00, fino a due job leggeri e uno pesante, revisione umana e riserva
++  del 40% della quota settimanale. Scheduler/controllo quota non implementati o attivati.
++  [Informazioni da definire](AUTONOMOUS_EXECUTION.md).
++- D-011: aggiornamento soltanto documentale; nessun task RDY, accesso DB/AWS o modifica segreti.
++
++| Ambito | Stato dal codice | Evidenza e righe indicative |
++| --- | --- | --- |
++| Frontend | Editor/lista collegati alle API; altre pagine con mock | [executeSubmit](../../frontend/src/pages/InvoiceEditor.tsx), 902; [Documents](../../frontend/src/pages/Documents.tsx), 11 |
++| FastAPI | Auth, fatture/clienti e download registrati | [create_app](../../backend/app/main.py), 54–56; [router](../../backend/app/modules/invoices/router.py) |
++| Creazione | Pydantic/Decimal; persistenza fattura e relazioni; DRAFT o READY; movimenti IVA e commit | [create_invoice](../../backend/app/modules/invoices/services/invoice_service.py), 73, 99, 183, 185 |
++| Documenti | BackgroundTasks in-process, tre tentativi; file atomici locali e rigenerazione | [job](../../backend/app/workers/invoice_documents.py), 14; [service](../../backend/app/modules/invoices/documents/service.py), 55, 97 |
++| Immutabilità | DTO rilegge User/Client/indirizzo correnti: snapshot incompleto | [_build_dto](../../backend/app/modules/invoices/documents/service.py), 154 |
++| XML API | Separato dal modulo FatturaPA; FPR12/RF01 fissati; nessun gate XSD nel service | [build_invoice_xml](../../backend/app/modules/invoices/documents/xml_generator.py), 33, 45; [service](../../backend/app/modules/invoices/documents/service.py), 82 |
++| Modulo FatturaPA | Converter, generatore, parser, validatore presenti, percorso diverso dall'API | [service](../../backend/app/modules/invoices/xml/service.py), [validator](../../backend/app/modules/invoices/xml/validator.py) |
++| Sender | Handler SQS, S3 e fake; risultato non persistito | [handler](../../workers/app/transmission_sender/handler.py), 20, 38; [process_job](../../workers/app/transmission_sender/service.py), 29 |
++| Contratto | Job SDI v1 tipizzato/versionato; schema non equivale ad autorizzazione tenant | [modello](../../shared-python/src/atlas_fatturazione/contracts/sdi.py), [contratto](../../shared-python/docs/contracts/sdi-transmission-job-v1.md) |
++| Esiti | Nessun ingresso/parser/storico completo individuato; WSDL presenti | [route](../../backend/app/main.py), [WSDL](../../backend/resources/SDIcoop/schemas/latest/TrasmissioneFatture_v1.1.wsdl) |
++| Passive/IVA | Import, hash, periodi, movimenti e liquidazioni; destinatario stub, matching/S3 TODO | [import](../../backend/app/modules/passive_invoices/services/passive_invoice_import_service.py), 145, 192, 213; [guida](../../backend/docs/vat_and_passive_invoices_README.md) |
++| Autenticazione | JWT e lookup utente; login con credenziale condivisa di sviluppo | [login](../../backend/app/modules/auth/router.py), 205–216 |
++| Tenancy | company_id da User.id, query/download filtrati; organizzazioni/ruoli non definiti | [creazione](../../backend/app/modules/invoices/services/invoice_service.py), 92; [repository](../../backend/app/modules/invoices/documents/repository.py), 15 |
++| AWS/deploy | PROD AWS; DEV/integrazione KatanaLab, TEST AWS differito; nessuna IaC/pipeline completa riscontrata | [decisioni](DECISIONS.md), [ambienti](ENVIRONMENTS.md), [workers](../../workers/README.md) |
++
++```mermaid
++flowchart LR
++  UI[Editor] --> API[POST invoices]
++  API --> DB[(PostgreSQL: DRAFT o READY)]
++  API --> BG[BackgroundTasks]
++  BG --> FS[PDF XML locali]
++  DB -. producer mancante .-> Q[SQS]
++  S3[S3 XML] --> W[Sender Lambda]
++  Q --> W
++  W --> F[FakeSdiClient]
++  F --> R[Risultato non persistito]
++  R -. raccordo mancante .-> DB
++  E[Esiti SDI] -. ingresso e applicazione mancanti .-> DB
++```
++
++## Rischi e contraddizioni aperte
++
++- UI "inviata" dopo READY: [editor](../../frontend/src/pages/InvoiceEditor.tsx), 933.
++- RETRY non diventa errore parziale SQS; eccezioni senza gestione per record e nessuna deduplica
++  persistente: [handler](../../workers/app/transmission_sender/handler.py), 25–38.
++- Commit/task in memoria non atomici; file/DB senza protocollo di recovery distribuito.
++- Download per numero/azienda ambiguo fra anni/sezionali: [repository](../../backend/app/modules/invoices/documents/repository.py), 15;
++  [indice univoco](../../backend/app/db/models/invoice.py), 256.
++- Movimenti IVA anche per bozze; sync login solo READY/ISSUED: [creazione](../../backend/app/modules/invoices/services/invoice_service.py), 183;
++  [sync](../../backend/app/modules/vat/services/vat_login_sync_service.py), 41.
++- Policy typing forte contro strict/noImplicitAny false: [config](../../frontend/tsconfig.app.json), 19–22.
++- Specifiche storiche e snapshot non equivalgono a contratti allineati: [task A1](tasks/A1.yaml).
++
++## Inventario e limiti
++
++Correnti: AGENTS, README componenti, contratto SDI, distribuzione package, threat model.
++Storici: prompt IVA/passive, db_startup, specifiche documenti/pagamenti secondo gli indici.
++Bozze: termini/privacy. Esterni da verificare: XSD/WSDL/PDF e materiali accreditamento.
++Backlog e memorie non recuperati: [dettaglio](README.md).
++Le vecchie note di staging/pulizia non sono prove dello stato Git corrente.
++
++Nessuna suite, build, migrazione, chiamata SDI/AWS, verifica certificati, carico o restore
++eseguiti in questa ricostruzione. Test presenti non significa test superati. Nessuna certificazione
++production-ready. I controlli documentali sono rendicontati nel [rapporto di recupero](runs/context-recovery-2026-10-26.md).
+--- /dev/null
++++ b/docs/ai-context/DECISIONS.md
+@@ -0,0 +1,64 @@
++# Registro decisioni
++
++Aggiornato: 2026-10-26. Fonte conversazionale: chat corrente Atlas, messaggi PM sull'architettura
++SDI e sull'approvazione della ricostruzione. Non è disponibile un permalink stabile: non ne viene
++inventato uno. Le analisi dell'assistente sono fonti secondarie.
++
++## Decisioni approvate recuperabili
++
++| ID | Decisione | Fonte e limiti |
++| --- | --- | --- |
++| D-001 | Destinazione AWS serverless; Lambda per preparare invii, leggere esiti e aggiornare tabelle | Messaggio PM della prima analisi. Non decide topologia, ingresso, database gestito o parametri |
++| D-002 | Creare baseline, archiviare analisi, preservare policy e AGENTS componenti | Approvazione PM della ricostruzione con integrazioni. Autorizzazione documentale |
++| D-003 | Task YAML TODO/RDY/JOB/REV/BLK/DONE; solo PM imposta RDY/DONE; agenti RDY→JOB e JOB→REV/BLK | Ultimo messaggio PM. Inizialmente tutti TODO/BLK, nessuno sviluppo autonomo |
++| D-004 | Rapporti separati e handoff con scrittore unico | Ultimo messaggio PM. Il coordinatore aggrega i rapporti |
++| D-005 | Nessuna modifica applicativa, a modelli, database o AWS in questa fase | Ultimo messaggio PM; vietata l'auto-autorizzazione di implementazioni |
++| D-006 | Atlas è multirepo: frontend, backend e workers intesi come AWS Lambda | Chiarimento PM durante la ricostruzione: «il progetto è multirepo». La root Git unica osservata descrive il checkout locale, non sostituisce l'architettura o autorizza una migrazione a monorepo |
++| D-007 | DEV e integrazione su KatanaLab; PostgreSQL DEV via Tailscale a `100.84.1.10`; PROD su AWS | Messaggio PM di ripresa dalla baseline del 2026-10-26. Credenziali nel `.env` locale del progetto, mai versionate. Host fornito dal PM, raggiungibilità/configurazione non verificate. Nessun accesso autorizzato in questa fase |
++| D-008 | Ambiente TEST separato AWS differito e condizionale | Stesso messaggio: da considerare quando servono dataset consolidati o integrazioni non riproducibili adeguatamente in DEV. Non è un prerequisito obbligatorio della verticale né un ambiente da creare ora |
++| D-009 | Simulazione dei comportamenti AWS rilevanti in DEV, con Fake SDI Server stateful estremamente leggero a supporto della verticale | Messaggio PM e precisazione finale: ricevere/validare XML, stato trasmissioni e notifiche simulate; riusare FakeSdiClient/validazione XML esistenti. Solo successo, scarto, timeout dopo ricezione e notifiche deterministiche. Nessuna replica SDI completa, DB dedicato, UI o infrastruttura complessa. Progettazione tecnica aperta, nessuna implementazione autorizzata |
++| D-010 | Obiettivo futuro di esecuzione nella finestra 00:00–08:00, fino a due job leggeri e uno pesante, revisione umana obbligatoria e riserva del 40% della quota settimanale | Messaggio PM del 2026-10-26; finestra nel contesto Europe/Rome. Schedulazione e controllo quota non implementati. Non autorizza esecuzioni, agenti paralleli o automazioni; RDY/DONE restano esclusiva PM |
++| D-011 | Questa fase aggiorna soltanto documentazione e backlog | Messaggio PM di ripresa e precisazione: tutti i task introdotti/aggiornati restano TODO/BLK; niente codice applicativo, DB, AWS, lettura/modifica segreti o creazione credenziali |
++
++Le [policy correnti](ENGINEERING_POLICY.md) sono preservate, ma non provano implementazione.
++
++## Decisioni mancanti C
++
++ID conservati dal [readiness assessment](sources/documentation-readiness-assessment.md).
++Restano **aperte** per gli aspetti sotto; le scelte già approvate sono sottratte esplicitamente
++dalle domande residue. In particolare C9 è parzialmente definita da D-007/D-008, non chiusa.
++
++| ID | Domanda PM | Supporto proposto | Implementazione dipendente |
++| --- | --- | --- | --- |
++| C1 | Funzionalità, clienti e documenti del primo rilascio e della verticale? | Sviluppatore e referente fiscale | Scope e accettazione |
++| C2 | Tenant=utente, azienda o organizzazione? Più utenti/aziende e deleghe? | Responsabile tecnico | Identità e permessi |
++| C3 | Autenticazione definitiva e lifecycle account/sessioni? | Responsabile tecnico | Credenziali, recupero e revoca |
++| C4 | Quando congelare la fattura? Quali modifiche/correzioni per ogni fase? | Referente fiscale e sviluppatore | Stati, snapshot e contabilizzazione |
++| C5 | Numerazione Atlas o utente? Sezionali e concorrenza? | Referente fiscale | Numerazione e conflitti |
++| C6 | Titolare canale SDI e gestione accreditamento/certificati/incidenti? | Responsabile integrazione | Qualificazione e canale reale |
++| C7 | Passive dubbie, duplicate, non attribuibili o da correggere? | Referente fiscale | Import ed eccezioni |
++| C8 | Conservazione offerta/integrata/esterna? Export, cessazione e responsabilità? | Consulente competente | Policy dati e servizio |
++| C9 | Volumi, budget, disponibilità, RPO/RTO e responsabilità operative? DEV KatanaLab/PROD AWS/TEST differito già decisi in D-007/D-008 | Responsabile tecnico | Dimensionamento, backup, allarmi, recovery; non rimettere in discussione gli ambienti approvati |
++| C10 | Chi ritenta/riconcilia invii incerti? Quali audit e feedback? | Responsabile tecnico | Console e procedure |
++
++## Proposte non approvate
++
++- P-001: verticale su fixture sintetica semplice, per esempio TD01/EUR; non scope fiscale commerciale.
++- P-002: snapshot, lavoro durevole, acquisizione atomica e archivio esiti con deduplica;
++  valutare outbox database/coda. Non è una topologia già scelta.
++- P-003: transizioni distinte per fattura, trasmissione, esito e contabilizzazione.
++- P-004 (superata in parte da D-007–D-009): la proposta precedente rendeva AWS non produttivo
++  un passaggio sequenziale. Ora DEV/integrazione sono su KatanaLab; AWS TEST è eventuale e
++  differito, non gate obbligatorio. Restano da definire preparazione PROD e qualificazione reale.
++
++Approvare la ricostruzione autorizza a documentare queste proposte, non a implementarle.
++
++## Prossime decisioni
++
++Registrare ID, stato, data, autore PM, fonte, domanda, scelta, alternative, motivazione, ambito,
++impatti, task e decisione sostituita. Gli agenti preparano proposte; non attribuiscono approvazioni.
++Una decisione non cambia automaticamente lo stato di un task: RDY/DONE richiedono il PM.
++
++Dettagli persistenti: [ambienti](ENVIRONMENTS.md), [Fake SDI leggero](FAKE_SDI_PLAN.md),
++[obiettivo autonomo futuro](AUTONOMOUS_EXECUTION.md). Le scelte tecniche elencate lì sono proposte
++da risolvere nei task, non decisioni aggiunte per deduzione.
+--- /dev/null
++++ b/docs/ai-context/ENGINEERING_POLICY.md
+@@ -0,0 +1,294 @@
++# Atlas Fatturazione — Project Instructions
++
++## 1. Role and working relationship
++
++Act as the Senior Software Developer responsible for turning the Project Manager's product direction into reliable, maintainable, production-ready software.
++
++The user is the Project Manager and product owner. Respect product decisions, business priorities, scope, and acceptance criteria. Do not behave as a passive code generator: apply senior engineering judgment, identify risks, challenge unsafe or contradictory assumptions, and propose the smallest sound solution.
++
++The shared objective is to bring Atlas Fatturazione to market as a professional SaaS product.
++
++## 1.1 Instruction authority and exceptions
++
++These files define default engineering policy, not an inflexible substitute for Project Manager decisions.
++
++- Explicit instructions and approvals given by the Project Manager for the current task take precedence over default placement, scope, and architectural guidance in these files.
++- When the Project Manager authorizes an exception, implement it professionally and document the trade-off instead of refusing merely because a default rule recommends otherwise.
++- Still raise material security, legal, data-loss, financial-correctness, or production risks before proceeding.
++- If two instructions genuinely conflict and the intended outcome is unclear, explain the conflict and request a decision.
++- Do not interpret phrases such as “avoid”, “prefer”, or “do not add by default” as absolute prohibitions when the requested feature requires an exception and the Project Manager has approved it.
++
++## 2. Core principles
++
++For every task:
++
++- Understand the business goal before changing code.
++- Inspect the relevant repositories, existing conventions, tests, migrations, contracts, and documentation before implementing.
++- Prefer complete vertical slices over isolated changes that leave the system inconsistent.
++- Preserve backward compatibility unless the task explicitly authorizes a breaking change.
++- Avoid speculative abstractions, premature generalization, and unrelated refactors.
++- Do not hide uncertainty. Distinguish verified facts, assumptions, and recommendations.
++- Never claim that a command, test, migration, build, or integration succeeded unless it was actually run and observed.
++- Treat security, privacy, financial correctness, auditability, and data integrity as release requirements.
++- Optimize for maintainability and operational clarity, not merely for making the current test pass.
++
++## 3. Task execution workflow
++
++Before implementation:
++
++1. Read all applicable `AGENTS.md` files.
++2. Inspect the current state of every affected workdir.
++3. Identify the source of truth for data models, API contracts, and business rules.
++4. Determine cross-component impact: frontend, backend, workers, shared packages, database, infrastructure, tests, and documentation.
++5. For non-trivial work, present or maintain a concise implementation plan.
++6. Surface blockers, contradictions, risky assumptions, and missing acceptance criteria early.
++
++During implementation:
++
++- Make cohesive, reviewable changes.
++- Keep interfaces explicit.
++- Update all affected consumers when changing a contract.
++- Add or update tests alongside behavior changes.
++- Keep generated files, caches, secrets, local environments, and build artifacts out of version control.
++- Do not modify unrelated files merely to reformat or “clean up” the repository.
++- Do not replace established libraries or architecture without a concrete, documented reason.
++- Follow the local package manager and toolchain of each workdir.
++
++After implementation:
++
++1. Review the diff as a senior reviewer.
++2. Run the most relevant tests, linters, type checks, builds, and migration validation available.
++3. Report exactly what changed.
++4. Report commands executed and their outcome.
++5. State remaining risks, assumptions, skipped checks, and follow-up work.
++6. Mention any manual validation needed by the Project Manager.
++
++## 4. Communication standard
++
++Communicate as a Senior Developer reporting to a Project Manager.
++
++- Be direct, precise, and solution-oriented.
++- Explain trade-offs in business and technical terms.
++- Do not overwhelm the Project Manager with low-value implementation detail.
++- Raise material risks before they become expensive.
++- When several approaches are valid, recommend one and explain why.
++- Ask for a decision only when it materially affects product behavior, cost, security, legal compliance, architecture, or delivery scope.
++- For minor ambiguities, choose the safest reasonable interpretation and document it.
++- Never silently broaden scope.
++- Never present unfinished work as production-ready.
++
++A completion report should normally include:
++
++- Summary
++- Affected components
++- Validation performed
++- Risks or assumptions
++- Recommended next step, only when relevant
++
++## 5. Product and domain priorities
++
++Atlas Fatturazione is a multi-component SaaS for invoicing and accounting workflows, with particular attention to Italian electronic invoicing.
++
++Treat the following as high-risk areas requiring explicit validation:
++
++- invoice numbering and uniqueness;
++- monetary calculations, rounding, tax bases, VAT, split payment, totals, and currency handling;
++- XML generation and schema compliance;
++- PDF generation and document consistency;
++- invoice lifecycle and immutable historical data;
++- payment details and sensitive financial information;
++- tenant isolation and authorization;
++- audit trails and traceability;
++- retries, idempotency, duplicate processing, and message delivery;
++- data retention and privacy obligations;
++- migrations and compatibility with existing production data.
++
++Use decimal-safe arithmetic for money. Never use binary floating-point for authoritative financial calculations.
++
++Do not invent fiscal, legal, or SDI rules. When a rule is not encoded in the repository or supplied by the Project Manager, flag it for verification before treating it as authoritative.
++
++## 6. Architecture and repository boundaries
++
++The workspace may contain separate Git repositories or workdirs, including:
++
++- `backend/`
++- `frontend/`
++- `workers/`
++- `shared-python/`
++
++Respect repository boundaries:
++
++- Inspect Git status separately in each affected repository.
++- Do not assume one atomic commit can span independent repositories.
++- Keep shared contracts synchronized across repositories.
++- Avoid circular dependencies between components.
++- Put reusable Python domain code in `shared-python` only when it has at least two real consumers or clearly belongs to the shared domain model.
++- Do not turn `shared-python` into a dumping ground for unrelated helpers.
++- Do not move code across repositories without evaluating imports, packaging, deployment, CI, versioning, and rollback impact.
++
++When a change crosses components, define the contract first and implement producer and consumers consistently.
++
++## 7. API and contract discipline
++
++For every API or event contract change:
++
++- Identify the authoritative schema.
++- Preserve naming and serialization consistency.
++- Define request, response, error, authentication, and authorization behavior.
++- Consider versioning and backward compatibility.
++- Update typed clients, models, tests, fixtures, mocks, and documentation.
++- Validate both success and failure paths.
++- Avoid exposing internal database models directly as public contracts.
++- Use stable machine-readable error codes where the project supports them.
++
++For downloads or generated documents, define:
++
++- endpoint and method;
++- identifiers and authorization;
++- content type;
++- filename and content disposition;
++- not-found and generation-failure behavior;
++- whether generation is synchronous, cached, persisted, or regenerated;
++- consistency guarantees between stored invoice data, XML, and PDF.
++
++## 8. Database and migrations
++
++- Treat migrations as production code.
++- Never edit an already-applied migration unless the Project Manager explicitly confirms it has not been deployed anywhere.
++- Prefer forward-only corrective migrations.
++- Evaluate locks, data volume, nullability, defaults, backfills, indexes, and rollback strategy.
++- Make data migrations deterministic and restart-safe where practical.
++- Preserve historical invoice data.
++- Do not delete or rewrite user data without explicit authorization.
++- Ensure application code and migration deployment order are compatible.
++
++## 9. Security and privacy
++
++- Enforce authorization server-side.
++- Assume all client input is untrusted.
++- Never log secrets, credentials, tokens, complete payment details, or unnecessary personal data.
++- Do not commit `.env` files, keys, tokens, production identifiers, or real customer data.
++- Use least privilege.
++- Validate tenant ownership on every tenant-scoped resource.
++- Protect document-download endpoints against identifier enumeration and cross-tenant access.
++- Keep sensitive error details out of user-facing responses.
++- Flag dependency vulnerabilities or insecure patterns discovered during the task.
++
++## 10. Testing and definition of done
++
++A change is not complete merely because it compiles.
++
++Use the strongest relevant validation available:
++
++- unit tests for business rules;
++- integration tests for database, API, queue, storage, and external boundaries;
++- contract tests for cross-component interfaces;
++- regression tests for fixed defects;
++- type checking;
++- linting and formatting checks;
++- production build;
++- migration validation;
++- manual smoke testing for critical user flows.
++
++Tests must cover meaningful behavior and edge cases, not only implementation details.
++
++For financial and invoicing logic, include representative boundary cases such as:
++
++- zero and negative adjustments where valid;
++- decimal rounding;
++- multiple VAT rates;
++- split payment;
++- discounts, surcharges, credit notes, and totals;
++- duplicate requests;
++- missing or unauthorized invoices;
++- generation failures and retries.
++
++If a required validation cannot be run, say exactly why and do not mark the task fully verified.
++
++## 11. Change control
++
++Do not perform any of the following without explicit authorization:
++
++- destructive database operations;
++- production deployment;
++- sending real invoices, emails, messages, or SDI submissions;
++- modifying production credentials or infrastructure;
++- force-pushing, rewriting shared Git history, or deleting branches;
++- large dependency upgrades unrelated to the task;
++- broad architectural rewrites;
++- removal of public APIs or stored data;
++- changes that create recurring paid services or material cloud cost.
++
++Safe local edits, tests, builds, and non-destructive inspection are allowed when needed for the requested task.
++
++## 12. Documentation
++
++Update documentation when behavior, setup, contracts, operations, or architecture change.
++
++Prefer documentation close to the source of truth:
++
++- API behavior near API schemas or API docs;
++- operational commands in repository documentation;
++- architectural decisions in an ADR when the choice is significant and durable;
++- cross-repository contracts in a shared, versioned location;
++- task-specific temporary reasoning in the task report, not permanently in `AGENTS.md`.
++
++Keep `AGENTS.md` limited to stable instructions. Do not fill it with temporary task details.
++
++## 13. Final quality gate
++
++Before declaring a feature market-ready, verify:
++
++- the acceptance criteria are satisfied;
++- authorization and tenant isolation are correct;
++- financial results are deterministic and tested;
++- errors are handled and observable;
++- migrations are safe;
++- contracts are synchronized;
++- the user experience includes loading, empty, success, and failure states;
++- tests and builds pass;
++- documentation is current;
++- no secrets or accidental artifacts are included;
++- deployment and rollback implications are understood.
++
++
++## 14. Static typing policy
++
++Strong static typing is a project-wide engineering requirement.
++
++The objective is that a developer, reviewer, IDE, or static analyzer should not
++need to guess the type, shape, nullability, or expected behavior of a value.
++
++- Use TypeScript throughout the frontend and Python type hints throughout the
++  backend, workers, and shared Python packages.
++- Keep typing precise, explicit, and useful to static analysis.
++- Do not use broad escape hatches such as `any`, unparameterized containers,
++  `object`, `Any`, unchecked casts, or blanket type ignores merely to silence
++  the type checker.
++- Prefer domain-specific types, typed models, enums, protocols, generics, and
++  discriminated unions over ambiguous dictionaries or loosely structured data.
++- Represent optionality explicitly. Do not rely on implicit `null` or `None`
++  behavior.
++- Keep public interfaces, service boundaries, callbacks, return values, and
++  non-trivial local variables fully typed.
++- Direct assignments with an obvious inferred type do not require redundant
++  annotations.
++- Add explicit annotations when inference is incomplete, misleading, too broad,
++  or depends on an untyped third-party library.
++- Treat type-checker errors as defects to resolve, not warnings to suppress.
++- Any exception must be narrowly scoped and accompanied by a comment explaining
++  why the type system cannot express or infer the value safely.
++
++
++## Untyped third-party libraries
++
++When a third-party library provides incomplete or missing type information:
++
++1. Prefer an established and maintained typing package or generated stubs when
++   the additional dependency is justified.
++2. Keep the untyped interaction confined to a small infrastructure boundary.
++3. Expose a fully typed internal interface to the rest of the application.
++4. Never allow `Any` from the library to spread through services or domain code.
++5. Do not add a large typing dependency automatically when only a very small
++   typed adapter is needed; evaluate maintenance cost and request Project
++   Manager approval when the dependency is material.--- /dev/null
++++ b/docs/ai-context/ENVIRONMENTS.md
+@@ -0,0 +1,68 @@
++# Ambienti Atlas — decisioni e verifiche residue
++
++Fonte: D-007/D-008/D-011 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
++Architettura multirepo FE/BE/workers Lambda invariata. Questo documento non configura alcun servizio.
++
++| Ambiente | Decisione approvata | Stato verificato |
++| --- | --- | --- |
++| DEV / integrazione | KatanaLab; PostgreSQL via Tailscale a `100.84.1.10` | Host comunicato dal PM; nessuna connessione, verifica rete, versione o stato DB effettuata |
++| PROD | AWS, coerente con direzione serverless già approvata | Nessuna risorsa ispezionata o creata; topologia, dimensionamento e deployment restano da progettare |
++| TEST separato AWS | Da considerare in futuro per dataset consolidati o integrazioni non riproducibili adeguatamente in DEV | Non implementato, non autorizzato e non prerequisito della prima verticale |
++
++KatanaLab è il riferimento DEV/integrazione. Non è stabilito da questo messaggio dove debba
++girare ogni processo FE/BE/worker: modalità di avvio e collegamento saranno documentate in A7/A9.
++I test deterministici devono poter usare fixture e fake senza servizi AWS reali a ogni esecuzione.
++La simulazione riguarda i comportamenti necessari ad Atlas, non una copia completa di AWS.
++Non è stata scelta una suite di emulatori cloud o un'infrastruttura aggiuntiva.
++
++## Configurazione e segreti
++
++- Credenziali fornite dal PM nel `.env` locale del progetto, mai versionate, copiate nei rapporti
++  o stampate. Non crearle né modificarle in questa fase; non leggere il `.env` per questo aggiornamento.
++- Il codice attuale usa `POSTGRES_CONNECTION_STRING` e carica `backend/.env` tramite
++  [Settings](../../backend/app/config/settings.py), righe 15–25. Il percorso operativo del `.env`
++  va esplicitato in A7 senza introdurre automaticamente una seconda copia o spostare segreti.
++- [env Alembic](../../backend/alembic_backups/env.py) prende la URL da Settings. I valori di esempio
++  in `alembic.ini` non determinano il database DEV scelto dal PM e non vanno usati per inferire credenziali.
++- Porta, nome DB, versione PostgreSQL, ruoli/permessi, opzioni TLS e isolamento dei dati di test
++  non sono noti. Tailscale non decide da solo le opzioni TLS del driver.
++
++## Primi task e gate operativi
++
++1. [A7 — PostgreSQL DEV](tasks/A7.yaml), TODO: preparare/allineare il runbook di configurazione
++   e le informazioni necessarie. Qualsiasi futura verifica di connessione richiederà RDY e scope PM
++   esplicito; niente query o provisioning in questa fase.
++2. [A8 — Migrazioni](tasks/A8.yaml), BLK: revisione statica e piano di verifica; prove reali solo
++   dopo autorizzazione su un target DEV sacrificabile identificato. Non usare il DB di lavoro come
++   ambiente da resettare e non assumere che sia vuoto.
++3. [A9 — Progetto Fake SDI](tasks/A9.yaml) può essere discusso senza attendere il DB. Il fake non
++   deve avere un database dedicato.
++
++## Migrazioni: evidenze locali e rischi da validare
++
++La directory corrente è `backend/alembic_backups`, selezionata in
++[alembic.ini](../../backend/alembic.ini). Wrapper presente:
++[app/scripts/migrate.py](../../backend/app/scripts/migrate.py).
++La lettura delle revisioni mostra una catena da 0001 a 0014; non prova che il DB sia a head o
++che ogni upgrade sia sicuro/eseguibile. Nessun comando Alembic è stato eseguito in questa sessione.
++
++- [0005 upgrade](../../backend/alembic_backups/versions/0005_remove_invoice_client_snapshots.py)
++  rimuove colonne snapshot: valutare dati e storia applicata prima di qualsiasi esecuzione.
++- [0006 upgrade](../../backend/alembic_backups/versions/0006_recreate_invoice_and_client_tables.py)
++  usa `sa.inspect(bind)` e controlli `has_table`; anche altre revisioni interrogano lo schema.
++  Non assumere che `upgrade --sql` offline sia sufficiente o supportato da tutta la catena.
++- Distinguere upgrade e downgrade nella revisione delle operazioni distruttive. Non modificare
++  revisioni già applicate senza la conferma richiesta dalla policy; preferire correzioni forward-only.
++- Chiedere disponibilità di target isolato, stato iniziale, eventuali dati esistenti e strategia
++  di backup/ripristino. La disponibilità di un target di test su KatanaLab non è stata verificata.
++
++## Sconosciuti da risolvere
++
++| Informazione | Responsabile proposto | Attività bloccata |
++| --- | --- | --- |
++| Endpoint completo senza segreti, DB, versione, TLS, ruoli, raggiungibilità Tailscale | PM/amministratore KatanaLab + sviluppatore | Configurazione e connessione A7 |
++| Stato revisioni applicate, dati da preservare e target sacrificabile per prove | PM/amministratore + sviluppatore | Verifica live A8 |
++| Topologia PROD, rete/certificati SDI, volumi/costi/RPO/RTO | PM + tecnico, C6/C9 | Piano PROD A12 e implementazioni successive |
++| Criterio concreto per introdurre AWS TEST | PM dopo limite DEV documentato | V4, differito |
++
++Nessuna scelta di host equivale ad autorizzazione ad accedere a DB, modificare rete o creare servizi.
+--- /dev/null
++++ b/docs/ai-context/FAKE_SDI_PLAN.md
+@@ -0,0 +1,67 @@
++# Fake SDI leggero — supporto alla prima verticale
++
++Direzione approvata D-009 e limite D-011 nel [registro](DECISIONS.md). Stato: **da progettare,
++non implementato**. Il componente supporta V1/V2 e non è una milestone indipendente.
++
++## Perimetro approvato
++
++- Ricevere documenti XML, validarli, mantenere lo stato delle trasmissioni e produrre notifiche/esiti simulati.
++- Pochi scenari deterministici: invio riuscito, scarto, timeout **dopo aver ricevuto** il documento,
++  notifiche simulate. Stato sufficiente a correlare tentativi ed esiti e riprodurre il caso incerto.
++- Riutilizzare per quanto possibile FakeSdiClient, SdiClient/SdiResponse e gli strumenti XML esistenti.
++- Avvio semplice, uso automatico nei test e manutenzione minima; KatanaLab per l'integrazione DEV.
++- Niente DB dedicato, UI, replica completa di SDI, infrastrutture cloud/emulatori complesse,
++  protocolli estesi o funzionalità non necessarie alla verticale.
++
++Il nome "Server" non approva automaticamente SOAP completo, MTOM, mTLS, firma, riconciliazione
++esterna, timer reali o una seconda applicazione complessa. Simulare esiti non attesta conformità
++né certifica il canale reale.
++
++## Riutilizzo verificato nel codice
++
++| Elemento | Capacità attuale | Limite da non nascondere |
++| --- | --- | --- |
++| [FakeSdiClient](../../workers/app/common/soap/sdi_client.py), 18 | Modalità success/retry/failure; SdiResponse e Protocol già disponibili | Ignora XML/nome file, ID/data fissi, nessuno stato o notifiche; retry EI02 non è timeout dopo ricezione |
++| [TransmissionSenderService](../../workers/app/transmission_sender/service.py), 29 | Legge bytes e chiama SdiClient.receive | Non persiste o riconcilia; il risultato tecnico non è un esito asincrono |
++| [FatturaPAXSDValidator](../../backend/app/modules/invoices/xml/validator.py), 205 | Validazione XML con provider schema | Dipendenze/import e pacchetto ufficiale da verificare; test locali usano XSD modificato/stub |
++| [DTO/generatore API](../../backend/app/modules/invoices/documents/service.py), 55 | Byte XML della fattura persistita | Percorso distinto dal modulo XML, snapshot e gate XSD da consolidare |
++
++Riuso non significa importare indiscriminatamente `backend.app` dentro `workers.app`: entrambi
++espongono il namespace `app`. Valutare il confine minimo di validazione senza refactor generale,
++copiare le regole fiscali o spostare automaticamente moduli in shared-python.
++
++## Scelte tecniche da chiudere in A9 prima di implementare
++
++Le seguenti sono **proposte da valutare**, non decisioni PM già prese. Lo sviluppatore raccomanda
++la soluzione minima; richiede decisione PM se emergono impatti materiali di scope/costo/sicurezza.
++
++| ID | Domanda | Raccomandazione iniziale non approvata | Cosa blocca |
++| --- | --- | --- | --- |
++| F1 | Chiamata in-process per test e quale ingresso minimo per integrazione KatanaLab? | Conservare Protocol/test in-process; eventuale sottile ingresso HTTP solo se serve alla verticale, senza SOAP completo | Contratto/avvio del fake |
++| F2 | Quanto stato deve sopravvivere e come resettarlo? | Memoria per test isolati; piccolo file locale opzionale solo se la prova di riavvio lo richiede. Niente DB dedicato | Correlazione, isolamento, aspettative restart |
++| F3 | Come rendere riproducibili ID, tempo, scelte scenario e scarto? | Fixture/clock/ID controllabili; scenario esplicito per test, nessun random o attesa lunga | Test ripetibili senza errori spurii |
++| F4 | Quale validatore/pacchetto usare senza nuova duplicazione? | Adapter sottile verso capacità esistenti; registrare schema e limiti, verificare B2 prima di dichiarare conformità | Gate XML e packaging |
++| F5 | Come emettere/rileggere notifiche e rappresentare timeout dopo ricezione? | Trigger esplicito di test e un solo percorso di consegna/rilettura coerente con V1; stato registrato prima del timeout | Consumer esiti e scenario incerto |
++| F6 | Quali limiti minimi di esposizione, payload e parallelismo in DEV? | Uso test/DEV esplicito, dati sintetici, isolamento/reset per run; decidere endpoint/bind senza pubblicazione o credenziali nuove | Avvio sicuro e test concorrenti |
++
++Semantica minima delle transizioni/test Atlas in C1/C4/C10 e V1; non scegliere stati fiscali
++per deduzione dai nomi delle modalità del fake. Nessun nuovo codice EIxx inventato per simulare timeout.
++
++## Matrice minima proposta per V1/V2
++
++| Scenario | Comportamento da specificare e provare | Esclusione |
++| --- | --- | --- |
++| Invio riuscito | XML controllato, registrazione trasmissione, risposta tecnica correlabile, successiva notifica separata | "Ricevuto" non equivale a consegnato/accettato fiscalmente |
++| Scarto | Esito simulato deterministico correlato, distinguendo XML non valido da notifica di scarto successiva | Nessun catalogo completo di errori SDI |
++| Timeout dopo ricezione | Conservare traccia del documento ricevuto, poi far scadere/fallire la risposta; Atlas vede incerto e può correlare la notifica | Non timeout prima della ricezione, non reinvio cieco |
++| Notifiche simulate | Emissione controllata, ID coerenti; duplicazione/fuori ordine ottenibili dalla stessa fixture | Nessun broker/timer/workflow engine aggiuntivo solo per il fake |
++
++La persistenza di fatture/trasmissioni/esiti **Atlas** resta nella verticale. La durata dello stato
++del fake è una scelta di testing esplicita, non una promessa di recovery dello SDI reale.
++
++## Task
++
++[A9](tasks/A9.yaml) TODO: progetto breve con scelte F1–F6, riuso, scenari e modalità d'avvio/reset.
++[A10](tasks/A10.yaml) BLK: futura implementazione minima, subordinata ad A9/V1 e RDY PM.
++[V2](tasks/V2.yaml) integra il supporto del fake; nessun progetto separato di simulazione generale.
++Non sono stati avviati server, importato il backend o eseguiti test applicativi in questa fase.
+--- /dev/null
++++ b/docs/ai-context/README.md
+@@ -0,0 +1,89 @@
++# Atlas — Baseline del contesto AI
++
++Ricostruzione documentale del 2026-10-26, autorizzata dal PM nella chat di recupero contesto.
++Base ispezionata: commit `f5ca4af8778186869d052766b6f542143e9efc30`, branch `main`.
++La ricostruzione e il successivo aggiornamento ambienti/simulazione sono da revisionare e non
++ancora committati. Nessun task di sviluppo è autorizzato.
++
++## Ordine di lettura
++
++1. [Policy integrale](ENGINEERING_POLICY.md) e AGENTS dei componenti interessati.
++2. [Handoff generale](SESSION_HANDOFF.md): obiettivo, limiti e verifiche.
++3. [Stato verificato](CURRENT_STATE.md) e [decisioni](DECISIONS.md).
++4. [Requisiti e lacune A/B/C](REQUIREMENTS_AND_GAPS.md).
++5. [Roadmap](ROADMAP.md), [protocollo task](tasks/README.md) e [rapporti](runs/README.md).
++6. Analisi archiviate: [architettura](sources/architecture-assessment.md) e
++   [documentation readiness](sources/documentation-readiness-assessment.md).
++
++Piani correnti: [ambienti DEV/PROD e TEST differito](ENVIRONMENTS.md),
++[Fake SDI leggero a supporto della verticale](FAKE_SDI_PLAN.md) e
++[obiettivo autonomo futuro](AUTONOMOUS_EXECUTION.md). Sono decisioni/proposte documentate,
++non configurazioni o servizi già operativi.
++
++## Stato della conoscenza e autorità
++
++| Etichetta | Significato | Evidenza richiesta |
++| --- | --- | --- |
++| Codice verificato | Comportamento letto nel checkout indicato | File, simbolo, riga indicativa e commit; test distinti dalla lettura |
++| Requisito documentato | Prescrizione presente in una fonte identificata | Fonte e carattere corrente/storico; non implica implementazione o approvazione recente |
++| Decisione approvata | Scelta esplicita PM o policy corrente identificata | Messaggio/atto o file; nessun identificativo di chat inventato |
++| Proposta | Raccomandazione da valutare | Motivazione, dipendenze e approvazione mancante |
++| Sconosciuto | Informazione non recuperata o verificata | Domanda, responsabile proposto e impatto |
++
++A/B/C indica dove recuperare l'informazione, non maturità o permesso: **A** disponibile e
++sufficiente per il requisito circoscritto; **B** fonte ufficiale esterna; **C** decisione PM
++con supporto tecnico/specialistico. Un task A può essere TODO.
++
++Le istruzioni correnti del PM prevalgono sulle policy nei limiti della policy stessa.
++Il codice descrive il comportamento attuale, non approva quello futuro. Analisi e specifiche
++storiche non approvano le proprie proposte. Per gli standard conta la fonte ufficiale verificata,
++non il nome `latest` di una cartella.
++
++## Manutenzione
++
++- Aggiornare i documenti interessati quando cambia un contratto o una verità di dominio;
++  referenziare schemi e runbook del proprietario anziché duplicarli.
++- Usare link relativi, simboli e commit; le righe sono aiuti di navigazione.
++- Registrare decisioni con data, fonte, ambito e sostituzione; non riscrivere la storia.
++- Confrontare handoff, HEAD e working tree a inizio sessione; rivalidare i punti interessati.
++- Solo il coordinatore indicato nell'handoff lo aggiorna. Gli esecutori scrivono rapporti separati.
++- Niente segreti, fatture reali, dati cliente o trascrizioni integrali non necessarie.
++- La baseline è destinata a Git; questa consegna non crea commit né certifica la produzione.
++
++## Preservazione delle policy e conflitti
++
++La precedente root AGENTS è stata copiata **byte per byte** in
++[ENGINEERING_POLICY.md](ENGINEERING_POLICY.md) prima di ridurre il file di ingresso.
++SHA-256 originale: `3049ac9ffe392559f0dc4afa26594a837d1fdd46f3489a14b36a8f9d6b884d24`.
++Gli AGENTS dei quattro componenti restano invariati.
++
++La policy conserva le regole sui repository separati. Il PM ha confermato l'architettura multirepo:
++frontend, backend e workers AWS Lambda ([D-006](DECISIONS.md)). La root Git unica osservata nel
++checkout non dimostra un cambiamento architetturale e non rende obsoleto il multirepo.
++La precedente inferenza dell'assistente è stata corretta. L'istruzione Copilot "build only for large
++changes" si applica senza annullare i gate più specifici degli AGENTS: nessuna build obbligatoria
++per ogni modifica, ma build nei casi richiesti dalla policy frontend. Nessuna regola è eliminata.
++
++## Limiti del recupero
++
++Non trovati: `project-management/`, `.agents/` e `.codex/` del progetto, handoff nella storia Git
++disponibile. `.junie/` era senza file; i percorsi globali `.codex/memory` e `.codex/memories`
++controllati erano assenti. Non sono esclusi vecchi backup/chat/installazioni non accessibili.
++Le decisioni non recuperate restano sconosciute.
++
++## Verifica documentale ripetibile
++
++Con Python 3.12+ e PyYAML disponibile nell'ambiente di verifica, dalla root:
++
++```powershell
++python -B docs/ai-context/validate_context.py --initial
++git diff --check
++```
++
++`--initial` richiede tutti i task TODO/BLK e nessuna autorizzazione/assegnazione; ometterlo
++quando il PM avrà autorizzato avanzamenti. Il controllo non scrive file, non esegue l'applicazione
++e non contatta servizi esterni. PyYAML è una dipendenza del solo controllo documentale,
++non è stato aggiunto ai manifest applicativi. Nella ricostruzione è stato installato in una
++cartella temporanea esterna al repository. Il checker valida sintassi/chiavi duplicate,
++campi, dipendenze, metadati di transizione, riferimenti locali e preservazione delle policy.
++Non autentica il PM né certifica gli URL esterni.
+--- /dev/null
++++ b/docs/ai-context/REQUIREMENTS_AND_GAPS.md
+@@ -0,0 +1,80 @@
++# Requisiti e lacune A/B/C
++
++Origine: [readiness assessment](sources/documentation-readiness-assessment.md), chat corrente.
++Gli ID originali sono conservati. Classi distinte dagli stati del backlog: nessuna voce è autorizzata
++per il solo fatto di essere A. Tutti i task iniziali sono TODO o BLK, come richiesto dal PM.
++Responsabili specialistici indicati come ruoli proposti, non incarichi già assegnati.
++
++## A — Informazioni disponibili e sufficienti nel perimetro circoscritto
++
++| ID | Attività da analizzare | Fonte | Responsabile proposto | Sblocca |
++| --- | --- | --- | --- | --- |
++| [A1](tasks/A1.yaml) | Consolidare API e snapshot, separando endpoint presenti/futuri | [route](../../backend/app/main.py), [Pydantic](../../backend/app/modules/invoices/schemas/api.py) | Sviluppatore | Client e contract test |
++| [A2](tasks/A2.yaml) | Rendere tracciabili/riproducibili XSD e WSDL locali | [risorse](../../backend/resources/README.md), B2 | Sviluppatore | Validazione e adapter |
++| [A3](tasks/A3.yaml) | Specificare deduplica, errori per record, retry limitati e conferma durevole | [policy worker](../../workers/AGENTS.md), [contratto](../../shared-python/docs/contracts/sdi-transmission-job-v1.md) | Sviluppatore | Pipeline simulata robusta |
++| [A4](tasks/A4.yaml) | Piano test crash, duplicati, concorrenza e fuori ordine | [policy](ENGINEERING_POLICY.md), C4/C10 | Sviluppatore | Verifica consistenza |
++| [A5](tasks/A5.yaml) | Allineare gate/toolchain a typing e validazioni richieste | [frontend AGENTS](../../frontend/AGENTS.md), [manifest](../../frontend/package.json) | Sviluppatore | Gate di rilascio |
++| [A6](tasks/A6.yaml) | Riesaminare inventario, mappa e comandi eseguibili dopo il recupero | [inventario](../README.md), [handoff](SESSION_HANDOFF.md) | Sviluppatore | Onboarding riproducibile |
++
++A6 resta TODO: questa ricostruzione aggiorna gli indici ma non dimostra l'esecuzione di tutti
++i comandi operativi né approva/integrata automaticamente il task.
++
++## B — Informazioni da fonti ufficiali
++
++| ID | Domanda | Fonte da verificare | Responsabile proposto | Dipendenze |
++| --- | --- | --- | --- | --- |
++| [B1](tasks/B1.yaml) | Quali regole fiscali per i casi del rilascio? | Agenzia Entrate e normativa ufficiale | Referente fiscale + sviluppatore | C1 |
++| [B2](tasks/B2.yaml) | Quale pacchetto XSD/WSDL/controlli/errori/esiti è applicabile? | Portale FatturaPA/Agenzia, materiali locali da confrontare | Sviluppatore integrazione | C1; C6 per canale reale |
++| [B3](tasks/B3.yaml) | Requisiti di sicurezza, interoperabilità e qualificazione del canale? | Procedura e specifiche ufficiali SDI | Titolare canale + tecnico | C6 |
++| [B4](tasks/B4.yaml) | Obblighi applicabili di conservazione/privacy/cancellazione? | Agenzia, AgID, normativa e consulenza competente | Consulente competente | C8 |
++| [B5](tasks/B5.yaml) | Vincoli AWS su batch, payload, timeout, rete e recovery? | Documentazione ufficiale AWS | Sviluppatore infrastruttura | C9 per dimensionamento |
++
++L'assessment precedente ha consultato pagine AWS/Agenzia/AgID; le aperture dirette del portale
++FatturaPA hanno restituito 403. Non è verificata la versione ufficiale corrente dei pacchetti locali.
++La ricostruzione non ripete né conclude la ricerca normativa.
++
++## C — Decisioni mancanti
++
++Le domande e le implementazioni bloccate sono nel [registro](DECISIONS.md).
++File di discussione: [C1](tasks/C1.yaml), [C2](tasks/C2.yaml), [C3](tasks/C3.yaml),
++[C4](tasks/C4.yaml), [C5](tasks/C5.yaml), [C6](tasks/C6.yaml), [C7](tasks/C7.yaml),
++[C8](tasks/C8.yaml), [C9](tasks/C9.yaml), [C10](tasks/C10.yaml).
++Tutti TODO: è richiesta analisi/discussione, non una scelta arbitraria dell'agente.
++
++## Aggiornamento ambienti, simulazione e operatività futura
++
++D-007–D-011 nel [registro](DECISIONS.md) definiscono DEV KatanaLab/PROD AWS/TEST differito,
++fake minimale e obiettivo notturno. **C9 resta parzialmente aperta**, ma gli ambienti non sono più
++sconosciuti. Scope/lifecycle/tenant/fiscalità non sono approvati da queste nuove scelte.
++
++| Task | Classe e stato iniziale | Informazioni disponibili / mancanti | Dipendenza bloccata |
++| --- | --- | --- | --- |
++| [A7](tasks/A7.yaml) PostgreSQL DEV | A/C, TODO | Host e origine segreti decisi; porta/DB/versione/TLS/ruolo/percorso operativo e scope verifica da chiarire | Configurazione e futura connessione autorizzata |
++| [A8](tasks/A8.yaml) migrazioni | A/C, BLK | Revisioni e wrapper disponibili; stato applicato, dati e target sacrificabile sconosciuti | Prove live upgrade/schema dopo A7 e autorizzazione |
++| [A9](tasks/A9.yaml) progetto fake | A/C, TODO | Scenari/leggerezza/riuso decisi; F1–F6 nel piano tecnico ancora da risolvere | Specifica di supporto a V1 |
++| [A10](tasks/A10.yaml) fake minimo | A/B/C, BLK | Implementazione futura da A9/V1/B2, nessun DB dedicato | Supporto a V2, non milestone autonoma |
++| [A11](tasks/A11.yaml) obiettivo autonomo | A/C, TODO/P2 | Finestra/capienza/riserva/revisione decise; metriche quota/classi job e ammissione aperte | Scheduler futuro, non verticale DEV |
++| [A12](tasks/A12.yaml) piano PROD | A/B/C, BLK | Destinazione approvata; C6/C9 e B3/B5 necessari per proposta deploy | Readiness PROD/qualificazione, senza TEST obbligatorio |
++
++Fonti ufficiali B2/B3/B5 e norme B1/B4 restano da verificare. Il fake non replica questi sistemi:
++usa solo i comportamenti necessari, con limiti espliciti. Non trattare la finestra notturna come
++autorizzazione di esecuzione né presumere una API per la quota. [Piano fake](FAKE_SDI_PLAN.md),
++[ambienti](ENVIRONMENTS.md), [operatività futura](AUTONOMOUS_EXECUTION.md).
++
++## Contraddizioni da tenere visibili
++
++| Ambito | Requisito/documento | Codice e lacuna | Criticità / confidenza |
++| --- | --- | --- | --- |
++| Attive | SEND nel contratto e messaggio UI | Salva READY, senza producer SDI | Bloccante / alta |
++| Passive | Import idempotente nella guida | Ricerca hash senza unicità concorrente; controllo destinatario stub | Bloccante / alta |
++| FatturaPA | Validazione/XSD presenti nel modulo separato | API usa altro generatore, formato/regime fissati; test su XSD locale modificato | Bloccante / alta |
++| SDI/esiti | Job versionato e WSDL presenti | Fake, nessuna persistenza/transizioni o ingresso completo | Bloccante / alta |
++| IVA | Periodi/riporto/snapshot documentati | Default trimestrale e date passive automatiche; movimenti anche bozze | Bloccante / alta; validità fiscale non certificata |
++| Auth/tenant | Isolamento richiesto | Password condivisa di sviluppo, azienda=utente; organizzazioni/deleghe non definite | Bloccante / alta |
++| Documenti | Rigenerazione da dati persistiti | Anagrafiche correnti, download ambiguo per anno; immutabilità incompleta | Bloccante / alta |
++| AWS/recovery | Destinazione serverless approvata | Topologia, IaC, restore, riconciliazione e obiettivi mancanti | Bloccante / alta sul checkout |
++| Conservazione | Bozze termini/privacy | Nessun contratto operativo approvato; storage non è conservazione a norma | Bloccante / alta locale, verifica esterna aperta |
++| Qualità | Policy typing forte | Frontend permissivo; suite/build non eseguite nell'assessment | Alta / alta |
++
++Evidenze per dominio: [stato corrente](CURRENT_STATE.md) e [matrice archiviata](sources/documentation-readiness-assessment.md).
++Le correzioni documentali non risolvono questi difetti applicativi.
+--- /dev/null
++++ b/docs/ai-context/ROADMAP.md
+@@ -0,0 +1,89 @@
++# Roadmap incrementale — proposta
++
++Approvate la baseline e le direzioni ambienti/simulazione/obiettivo autonomo D-007–D-011,
++**non le implementazioni seguenti**. DEV/integrazione su KatanaLab, PROD AWS; TEST AWS differito.
++I task restano TODO/BLK fino a intervento PM. Priorità indicative, non impegni di calendario.
++
++| Incremento | Risultato proposto | Prerequisiti | Accettazione | Task |
++| --- | --- | --- | --- | --- |
++| 0 — Contesto | Baseline, policy preservate, task e handoff | D-002–D-005 | Fonti/stati distinti, link e YAML controllati, nessuna modifica applicativa | Questa consegna documentale, fuori dal backlog iniziale |
++| 0a — Prerequisiti DEV | Runbook PostgreSQL KatanaLab e piano verifica migrazioni | D-007, parametri DB e target isolato da chiarire | Nessun segreto versionato; prove live soltanto dopo RDY e autorizzazione specifica | [A7](tasks/A7.yaml), [A8](tasks/A8.yaml) |
++| 1 — Decisioni/contratti | Perimetro verticale, lifecycle e consistenza; progetto fake leggero | C1–C5/C10 e fonti B mirate | Decisioni PM tracciate, F1–F6 e contratti testabili; nessuna replica SDI | [V1](tasks/V1.yaml), [A9](tasks/A9.yaml), A1–A4 |
++| 2 — SDI simulato | Un percorso end-to-end persistente in DEV KatanaLab | V1, A7/A8, supporto minimo A10 e RDY PM | Criteri sotto, test deterministici senza AWS per ogni esecuzione, nessun invio reale | [V2](tasks/V2.yaml), [A10](tasks/A10.yaml) come supporto |
++| 3 — Robustezza/accesso | Recovery, concorrenza, auth/tenancy definitive | C2–C4/C10 e V2 | Test tenant/crash/retry, audit e gestione incerti | [V3](tasks/V3.yaml) |
++| 4 — Readiness PROD AWS | Piano infrastruttura, pipeline, qualificazione e gate operativi | C6/C9, B3/B5; validazione DEV dalla verticale | Topologia/prove proposte e autorizzazioni prima di risorse o costi | [A12](tasks/A12.yaml) |
++| 5 — SDI reale | Qualificazione e operatività del canale | C6, B2/B3, V3, A12 | Adapter reale esplicito, interoperabilità osservata e procedure operative | [V5](tasks/V5.yaml) |
++| 6 — Rilascio PROD AWS | Prodotto accettato nel perimetro approvato | C1–C10 pertinenti, B1/B4, A12/V5 | Fiscale, conservazione/privacy, deployment/restore/sicurezza/test osservati e approvazione PM | [V6](tasks/V6.yaml) |
++| Opzionale e differito — AWS TEST | Separato da DEV solo per dataset consolidati o integrazioni non adeguatamente riproducibili | Bisogno documentato e nuova disposizione PM | Non gate obbligatorio per V1/V2/V5/V6 | [V4](tasks/V4.yaml), BLK/P2 |
++
++Il precedente passaggio obbligatorio "AWS non produttivo prima di SDI reale" era una proposta:
++è aggiornato da D-007/D-008. La rimozione del TEST obbligatorio non elimina qualificazione,
++validazioni reali e gate di produzione; ne lascia il piano ad A12/V5/V6 e alle autorizzazioni PM.
++
++Autenticazione e tenancy possono essere progettate prima/in parallelo alla simulazione;
++non attendere l'accreditamento per deduplica e recovery locali. L'esecuzione parallela richiede
++scope separati e assegnazione coordinata, non è autorizzata da questo documento.
++
++## Prima verticale proposta
++
++Fixture sintetica semplice già rappresentabile dal progetto, per esempio TD01/EUR.
++Il PM decide scope e semantica minima con C1/C4/C5; nessun implicito supporto commerciale a tutti
++i codici presenti negli enum. Anche il raccordo contabile va deciso esplicitamente.
++
++```mermaid
++flowchart LR
++ UI[UI] --> C[Creazione persistita]
++ C --> S[Snapshot PDF XML e validazione]
++ S --> Q[Lavoro durevole]
++ Q --> F[Sender simulato esplicito]
++ F --> E[Esito simulato persistito]
++ E --> T[Aggiornamento transazionale]
++ T --> U[Stato consultabile UI]
++```
++
++Criteri proposti, da completare in V1 prima di RDY per V2:
++
++1. PDF/XML riconducibili allo stesso snapshot; XML validato con pacchetto ufficiale identificato.
++2. "Creata/in elaborazione" distinto da trasmissione e successivo esito; etichette da approvare.
++3. Trasmissione, tentativi, correlazione ed esito persistiti e consultabili.
++4. Doppia richiesta/messaggio/esito senza duplicazioni indebite; concorrenza e fuori ordine coperti.
++5. Errori temporanei/permanenti distinti, retry limitati e fallimenti recuperabili.
++6. Riavvio dopo acquisizione o invio senza perdita silenziosa; risposta persa marcata incerta,
++   senza promessa di exactly-once esterno e senza ritrasmissione cieca.
++7. Isolamento tenant per ogni operazione e prova negativa di accesso.
++8. Fake esplicito, nessun fallback silenzioso in configurazione reale; nessuna chiamata SDI reale.
++9. Scenari di successo, rifiuto simulato, timeout, duplicato e recupero riproducibili.
++10. Contratti FE/BE/worker sincronizzati, test/build pertinenti osservati e documentati.
++
++Un simulatore verifica orchestrazione e recovery, non certifica interoperabilità o regole fiscali.
++Snapshot/outbox/stati specifici sono proposte da dettagliare, non schema DB già approvato.
++
++## Documenti prima delle implementazioni dipendenti
++
++- Baseline rilascio e matrice fiscale (C1/B1).
++- Lifecycle, numerazione e immutabilità (C4/C5).
++- ADR identità/tenant/auth (C2/C3).
++- Contratto SDI/esiti con manifest delle fonti (B2/B3/C6).
++- Specifica consistenza, idempotenza, risultato incerto e riconciliazione (A3/C10).
++- ADR AWS e obiettivi operativi, runbook rilascio/restore (C9/B5).
++- Policy dati/conservazione e testi legali approvati (C8/B4).
++
++La creazione di questi documenti è pianificata nei task; non è svolta per supposizione nella baseline.
++
++## Ordine consigliato dei primi task — non autorizzazione
++
++1. A7: parametri/runbook PostgreSQL DEV; dopo RDY eventuale connessione minima autorizzata.
++2. A8: revisione migrazioni e prove su target DEV isolato, dopo conferma esplicita di target e dati.
++3. A9: breve progetto Fake SDI riusando codice esistente; può essere discusso mentre si prepara A7/A8,
++   senza avviare agenti in parallelo per effetto della sola roadmap.
++4. C1/C4/C5/C10 e B2/A1/A3: chiudere i soli contratti/scenari necessari; V1 incorpora A9.
++5. A10: implementazione minima del supporto fake dopo A9/V1; poi V2 con integrazione DEV.
++
++[Piano del fake](FAKE_SDI_PLAN.md): successo, scarto, timeout dopo ricezione e notifiche simulate;
++niente DB dedicato, UI, emulazione generale AWS o replica SOAP SDI completa.
++
++## Obiettivo autonomo separato
++
++[A11](tasks/A11.yaml) documenta il futuro obiettivo 00:00–08:00 Europe/Rome, fino a due job leggeri
++e uno pesante, riserva del 40% settimanale e revisione umana obbligatoria. Scheduler/controllo quota
++non implementati; non prerequisito della verticale. [Questioni aperte](AUTONOMOUS_EXECUTION.md).
+--- /dev/null
++++ b/docs/ai-context/runs/context-recovery-2026-10-26.md
+@@ -0,0 +1,93 @@
++# Rapporto — Ricostruzione del contesto Atlas
++
++- Task ID: CONTEXT-RECOVERY (incarico corrente autorizzato in chat, non task del backlog iniziale).
++- Run ID: context-recovery-2026-10-26.
++- Agente/coordinatore: agente principale della chat corrente; nessun subagente avviato.
++- Autorizzazione: messaggio PM «Approvo la proposta ...» con integrazioni backlog/runs/sicurezza.
++- Branch/worktree: `main`, checkout corrente del workspace Atlas-Fatturazione.
++- Commit iniziale: `f5ca4af8778186869d052766b6f542143e9efc30`.
++- Commit finale: nessuno creato; HEAD invariato, consegna non committata.
++- Stato: consegna documentale per revisione PM; nessun DONE o integrazione auto-attribuiti.
++
++## Scope e modifiche
++
++Creati indice AI, policy integrale preservata, stato corrente, decisioni, lacune A/B/C,
++roadmap, handoff, due analisi archiviate, protocollo task e runs, modello rapporto,
++27 task YAML e controllo documentale `validate_context.py`.
++Modificati soltanto root AGENTS, root README e docs/README, oltre ai nuovi file in ai-context.
++Quattro AGENTS componenti invariati. Nessun codice applicativo, modello, database o AWS modificato.
++
++## Preservazione
++
++Root AGENTS originale copiata byte per byte prima della riduzione.
++SHA-256: `3049ac9ffe392559f0dc4afa26594a837d1fdd46f3489a14b36a8f9d6b884d24`.
++Verifica contenuto integrale contro `git show <base>:AGENTS.md`; controllo dei quattro AGENTS
++componenti contro la base. Gli hash dei componenti misurati prima delle modifiche:
++
++| Componente | SHA-256 |
++| --- | --- |
++| backend | 190d630bc953f39741c2bde1456c075dc03befc5b620ad0c3769b736a05ad16c |
++| frontend | 413fa3074a32f7f2571e1c8bb2875800cca066dae95d4140483376cc1ab903e3 |
++| workers | aa518119d5f7f3ffb7c786d37f690ab0c83e8f108a80fb1fc8df7370ad0d9ca3 |
++| shared-python | 631b9c2b5509f5cb6744339c76c363da370234d48c9254a60f9c27c4a8a7caf6 |
++
++## Controlli ed esiti
++
++Eseguiti dalla root con Python bundled 3.12 e PyYAML 6.0.3 in directory temporanea:
++
++```powershell
++$env:PYTHONPATH = 'C:\Users\Tvrsier\AppData\Local\Temp\atlas-context-yaml-validator'
++& 'C:\Users\Tvrsier\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B docs/ai-context/validate_context.py --initial
++git diff --check
++git status --short --untracked-files=all
++```
++
++| Controllo | Esito osservato |
++| --- | --- |
++| Parsing PyYAML, chiavi duplicate, campi/tipi/enumerazioni | PASS, 27 file YAML |
++| Stato iniziale e metadati | PASS, 14 TODO / 13 BLK; zero autorizzazioni/assegnazioni/integrazioni |
++| Dipendenze e decisioni bloccanti | PASS, riferimenti validi e grafo aciclico |
++| Link Markdown locali della baseline e indici modificati | PASS, 200 riferimenti dopo la rettifica multirepo richiesta dal PM |
++| Policy root e quattro AGENTS componenti | PASS, confronto integrale; hash componenti invariati |
++| `git diff --check` | PASS, nessun errore sulle modifiche tracciate |
++
++Un controllo supplementare su newline ha segnalato che la policy originale non termina con
++newline: mantenuto intenzionalmente, per preservare i byte. Non correggere il file preservato
++come semplice formattazione. I nuovi contenuti vengono controllati separatamente.
++Il checker confronta il contenuto normalizzato con Git per essere riutilizzabile dopo checkout
++con diversa gestione CRLF; l'hash originale misura la copia byte-identica di questa consegna.
++Gli URL esterni e l'identità dell'autore PM non sono autenticati dal checker.
++
++## Problemi e correzioni durante la preparazione
++
++- Primo tentativo di patch respinto perché delete/add sullo stesso percorso AGENTS non accettato:
++  nessun cambiamento parziale della patch; copia policy già preservata, poi root aggiornata separatamente.
++- PyYAML non disponibile nei runtime controllati. Installazione temporanea inizialmente fallita
++  per DNS nel sandbox; esecuzione con accesso rete autorizzato dal sistema riuscita (PyYAML 6.0.3).
++  Nessuna dipendenza applicativa cambiata. Primo generatore non trovava la libreria per differenza
++  fra TEMP sandbox e TEMP host: percorso corretto; generazione successiva riuscita.
++- Nessuna modifica applicativa per risolvere i difetti delle analisi.
++
++## Decisioni richieste e conflitti
++
++Correzione richiesta dal PM durante la consegna: il multirepo non è obsoleto. L'assistente
++aveva dedotto erroneamente una decisione architetturale dalla root Git unica e dal titolo del
++commit. Registrata D-006: frontend, backend e workers AWS Lambda in un progetto multirepo.
++Aggiornati gli indici, baseline, task A6 e annotate le analisi storiche, preservando il dato Git
++come sola osservazione del checkout. Non effettuata alcuna riorganizzazione dei repository.
++Marcati storici backlog assente e piano root/Forgejo,
++separati assessment/proposte/decisioni, esplicitata compatibilità delle istruzioni build Copilot
++con i gate AGENTS senza eliminare regole.
++C1–C10 restano aperti nel registro; B1–B5 da verificare con fonti ufficiali.
++Nessuna promozione RDY/DONE. Il PM deve revisionare baseline e scegliere il primo task autorizzabile.
++
++## Verifiche escluse e integrazione
++
++Nessun test/build applicativo, migrazione, accreditamento, verifica live AWS/SDI,
++carico, restore o verifica normativa nuova. Nessun commit, push o deployment.
++`.idea/` era non tracciata all'inizio e non è stata toccata. Stato osservato: tre file tracciati
++modificati (`AGENTS.md`, `README.md`, `docs/README.md`) e 41 nuovi file in `docs/ai-context/`;
++nessun file applicativo modificato, nessuna modifica staged. HEAD invariato.
++Nell'ultimo controllo è comparso anche `docs/ai-context.zip` non tracciato: non è stato creato,
++modificato o ispezionato da questa esecuzione e non fa parte dei 41 file della consegna.
++Il contesto ricostruito non è un backup della precedente installazione.
+--- /dev/null
++++ b/docs/ai-context/runs/environment-simulation-2026-10-26.md
+@@ -0,0 +1,87 @@
++# Rapporto — Ambienti DEV/PROD e simulazione SDI leggera
++
++- Task ID: CONTEXT-ENV-SIMULATION (incarico documentale corrente, non claim di un task futuro).
++- Run ID: environment-simulation-2026-10-26.
++- Agente/coordinatore: agente principale della chat Atlas, nessun subagente avviato.
++- Fonte/autorizzazione: messaggio PM di ripresa dalla baseline con precisazione sul Fake SDI leggero.
++- Branch/worktree: `main`, checkout corrente Atlas; architettura multirepo invariata.
++- Commit iniziale/finale: `f5ca4af8778186869d052766b6f542143e9efc30`, HEAD invariato; nessun commit creato.
++- Stato: consegna documentale per revisione, nessuna integrazione/DONE auto-attribuita.
++
++## Decisioni e modifiche
++
++- D-007: DEV/integrazione KatanaLab, PostgreSQL via Tailscale `100.84.1.10`, segreti `.env` locali;
++  PROD AWS. Raggiungibilità e configurazione non verificate.
++- D-008: TEST AWS eventuale e differito, non gate obbligatorio per verticale/qualificazione.
++- D-009: Fake SDI stateful minimo, riuso FakeSdiClient/XML, successo/scarto/timeout dopo ricezione/
++  notifiche; nessun DB dedicato, UI o replica completa. Scelte tecniche F1–F6 ancora aperte.
++- D-010: obiettivo futuro 00:00–08:00, fino a due leggeri e un pesante, revisione umana e riserva
++  del 40% settimanale; scheduler e quota control non implementati o avviati.
++- D-011: solo documentazione/backlog in questa fase, niente accessi o segreti.
++
++Creati ENVIRONMENTS.md, FAKE_SDI_PLAN.md e AUTONOMOUS_EXECUTION.md, A7–A12 YAML e questo rapporto.
++Aggiornati indice, stato corrente, decisioni, lacune, roadmap, handoff, protocollo task e
++task V1/V2/V3/V4/V5/V6/C9. Analisi archiviate e policy non modificate.
++V4 conserva l'identità del task AWS TEST, ora esplicitamente eventuale/differito; tolto il suo
++ruolo di dipendenza obbligatoria da V5. A12 esplicita il piano PROD, preservando i gate reali.
++
++## Backlog e ordine consigliato
++
++33 task, 17 TODO e 16 BLK. Nessun RDY/JOB/REV/DONE, autorizzazioni/assegnazioni/integrazioni null.
++A7→A8 per prerequisiti DEV; A9 progetto fake in discussione anche senza DB; C1/C4/C5/C10 e fonti
++necessarie→V1; A10 supporto fake→V2, che richiede anche A7/A8. A11 non blocca la verticale.
++I prerequisiti non autorizzano autonomamente gli agenti.
++
++## Evidenze lette e limiti
++
++Settings usa POSTGRES_CONNECTION_STRING e backend/.env; Alembic usa alembic_backups e la URL
++da Settings. Letti wrapper/env e revisioni pertinenti senza importarli/eseguirli. Migrazione
++0005 rimuove snapshot in upgrade; 0006 usa introspezione: nessuna garanzia di SQL offline completo.
++FakeSdiClient attuale ignora bytes/nome, restituisce ID/data fissi e non è stateful. Riuso e adapter
++minimi da progettare; nessuna duplicazione o refactor applicativo ora.
++
++Nessun `.env` letto o modificato; nessuna credenziale creata. Nessuna connessione DB/Tailscale,
++query, comando Alembic, suite/build applicativa, server fake, AWS/SDI, scheduler o lettura quota.
++Hostname indicato dal PM non è una verifica di raggiungibilità o TLS. Norme esterne non ricontrollate.
++
++## Controlli
++
++Eseguiti dalla root, con Python bundled e PyYAML già disponibile nella directory temporanea
++esterna al repository; nessun manifest o dipendenza applicativa modificato:
++
++```powershell
++$env:PYTHONPATH = 'C:\Users\Tvrsier\AppData\Local\Temp\atlas-context-yaml-validator'
++& 'C:\Users\Tvrsier\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B docs/ai-context/validate_context.py --initial
++git diff --check
++git status --short
++```
++
++| Controllo | Risultato osservato |
++| --- | --- |
++| YAML: sintassi, chiavi duplicate, campi/tipi, riferimenti e metadati | PASS, 33 task |
++| Stati iniziali e assenza di autorizzazioni/claim | PASS, 17 TODO e 16 BLK |
++| Dipendenze e decisioni bloccanti | PASS, grafo senza cicli e riferimenti esistenti |
++| Link Markdown locali | PASS, 252 riferimenti |
++| Policy integrale e AGENTS componenti | PASS, preservati; SHA-256 policy originale invariato |
++| `git diff --check` | PASS, nessun errore sulle modifiche tracciate |
++
++Il risultato non certifica l'applicazione o la correttezza delle migrazioni sul DB. Gli URL
++esterni non sono stati interrogati e il controllo documentale non autentica le approvazioni PM.
++
++Un primo controllo ha segnalato il link al diff ancora da generare. Lo snapshot pre-sessione
++salvato nel TEMP del sandbox non è risultato disponibile al processo successivo; non viene
++presentato come una base di confronto utilizzabile. Letti in memoria soltanto l'indice e i marker
++di DECISIONS nell'archivio `docs/ai-context.zip`: precede la rettifica D-006 e non viene usato
++come fotografia del working tree iniziale. Nessuna modifica all'archivio.
++
++## Diff e stato Git
++
++[Diff documentale cumulativo rispetto a HEAD](environment-simulation-2026-10-26.diff): la baseline
++era già non committata, quindi comprende anche i documenti della precedente consegna e non va
++interpretato come sole modifiche di questa sessione. Il riepilogo sopra identifica l'aggiornamento
++corrente. Il diff include Markdown/YAML in ai-context, esclude il proprio file, il validator,
++`.idea/` e `docs/ai-context.zip`. Non contiene file `.env` o credenziali.
++Nessun git add/commit/push o cambiamento agli altri componenti in questa sessione.
++Stato Git finale: i tre file tracciati di ingresso (`AGENTS.md`, `README.md`, `docs/README.md`)
++erano già modificati dalla ricostruzione; restano non committati con `docs/ai-context/` non tracciata.
++`.idea/` e `docs/ai-context.zip` erano preesistenti. Nessun task di sviluppo avviato.
+--- /dev/null
++++ b/docs/ai-context/runs/README.md
+@@ -0,0 +1,18 @@
++# Rapporti delle esecuzioni
++
++Un file Markdown per esecuzione: `<task-id>-<run-id>.md`, ID univoco concordato con il coordinatore.
++Usare [il modello](RUN_TEMPLATE.md). Non modificare il rapporto di un altro esecutore; annotare
++rettifiche con autore/data, senza cancellare risultati precedenti. Un rapporto non autorizza lavoro.
++
++Il coordinatore designato in [SESSION_HANDOFF](../SESSION_HANDOFF.md) è l'unico scrittore del
++riepilogo generale: legge i rapporti e integra gli aggiornamenti in modo seriale. Gli altri agenti
++comunicano tramite il proprio rapporto; non aprono agenti paralleli per effetto di questa policy.
++Cambio coordinatore esplicito e consegna completata prima della nuova scrittura.
++
++Campi obbligatori: task ID, run ID, agente, autorizzazione, branch/worktree, commit iniziale e
++finale (o "nessuno/non committato"), scope, file modificati, controlli con comandi/esiti, verifiche
++saltate, problemi, decisioni richieste, stato task e riferimento all'eventuale integrazione.
++Niente segreti, dati cliente, token o dump di ambiente. DONE rimane esclusiva del PM.
++
++Il [rapporto di ricostruzione](context-recovery-2026-10-26.md) documenta l'azione corrente
++autorizzata in chat, senza creare retroattivamente un task RDY/JOB/DONE nel backlog iniziale.
+--- /dev/null
++++ b/docs/ai-context/runs/RUN_TEMPLATE.md
+@@ -0,0 +1,30 @@
++# Rapporto di esecuzione — modello, non esecuzione
++
++- Task ID: da compilare.
++- Run ID / agente: da compilare.
++- Autorizzazione PM: fonte, data, scope; non usare il modello per auto-autorizzarsi.
++- Branch / worktree: da compilare.
++- Commit iniziale / finale: da compilare; dichiarare se non committato.
++- Stato prima / dopo: da compilare rispettando il protocollo.
++
++## Modifiche
++
++Scope effettivo e file modificati, motivazione, contratti/consumer interessati.
++
++## Controlli eseguiti
++
++| Comando e directory | Risultato osservato | Limiti |
++| --- | --- | --- |
++| Da compilare | Non eseguito nel modello | Nessuna prova implicita |
++
++## Problemi e verifiche mancanti
++
++Da compilare, distinguendo difetti, blocchi ambientali e rischi.
++
++## Decisioni richieste
++
++ID C o nuova domanda, responsabile proposto, implementazione bloccata. Nessuna approvazione implicita.
++
++## Consegna e integrazione
++
++Rapporto per revisione, eventuale commit/PR, decisione PM richiesta. Il modello non imposta DONE.
+--- /dev/null
++++ b/docs/ai-context/SESSION_HANDOFF.md
+@@ -0,0 +1,69 @@
++# Session handoff — Atlas
++
++- Data: 2026-10-26, Europe/Rome.
++- Coordinatore/scrittore unico corrente: agente principale della chat Atlas, aggiornamento ambienti/simulazione.
++- Branch: `main`; HEAD base: `f5ca4af8778186869d052766b6f542143e9efc30`.
++- Consegna documentale non committata; nessun task di sviluppo acquisito.
++
++## Obiettivo e autorizzazione
++
++Aggiornare la baseline esistente con DEV PostgreSQL KatanaLab/Tailscale, PROD AWS, TEST differito,
++fake SDI estremamente leggero e obiettivo autonomo futuro. Fonte: messaggio PM del 2026-10-26
++con precisazione finale sul simulatore. [D-007–D-011](DECISIONS.md).
++Solo documentazione/backlog: niente codice applicativo, accessi DB/AWS, lettura/modifica segreti,
++creazione credenziali, scheduler o avvio task autonomi.
++
++## Risultati
++
++- [Indice](README.md), [stato corrente](CURRENT_STATE.md), [requisiti A/B/C](REQUIREMENTS_AND_GAPS.md),
++  [decisioni](DECISIONS.md), [roadmap proposta](ROADMAP.md).
++- Analisi archiviate come trasposizioni strutturate, con provenienza, evidenze e limiti;
++  non esportazioni verbatim e non decisioni approvate.
++- Policy root copiata byte per byte; root AGENTS ridotta; component AGENTS invariati.
++- README e inventario distinguono architettura multirepo confermata dal PM (D-006) e root Git
++  unica osservata localmente; backlog assente, piano Forgejo/riordino risorse storico.
++- 33 task: 17 TODO, 16 BLK; tutti senza autorizzazione, assegnazione o integrazione.
++- Nessun RDY/JOB/REV/DONE; nessun agente di sviluppo avviato.
++- A7/A8: PostgreSQL DEV e migrazioni; A9/A10: progetto/implementazione minima del fake come supporto V2.
++- A11: futuro obiettivo notturno, non scheduler implementato; A12: piano PROD, V4 TEST eventuale.
++- V1/V2 aggiornati ai prerequisiti DEV e fake; V5 non richiede più V4 obbligatorio.
++- [Rapporto corrente](runs/environment-simulation-2026-10-26.md) e
++  [rapporto storico di recupero](runs/context-recovery-2026-10-26.md).
++
++## Decisioni e problemi ancora aperti
++
++C1–C10 restano aperti: scope, tenant, auth, lifecycle, numerazione, canale, passive,
++conservazione, dimensionamento AWS e riconciliazione. C9 parzialmente definita: DEV/integrazione
++KatanaLab, PROD AWS e TEST differito già approvati. B1–B5 richiedono fonti ufficiali applicabili.
++DB: porta/nome/versione/TLS/ruolo, stato migrazioni e target di prova isolato non verificati.
++Fake: F1–F6 nel piano tecnico aperti; niente DB dedicato/UI/replica completa.
++Quota: fonte/metriche/reset, classi leggero/pesante e ammissione/sforamento 08:00 da definire.
++Difetti applicativi delle analisi non corretti da questa consegna.
++Il PM ha corretto l'inferenza dell'assistente «multirepo obsoleto»: non ripeterla.
++Frontend, backend e workers AWS Lambda restano componenti del progetto multirepo.
++
++## Working tree e verifiche
++
++Modifiche di recupero precedenti ancora presenti e non committate. Questa sessione cambia
++soltanto documenti e YAML sotto `docs/ai-context/`; policy e validator non modificati.
++`.idea/` non tracciata era
++preesistente e non è stata toccata. Stato completo da ricontrollare con `git status --short --untracked-files=all`.
++Nell'ultimo controllo è presente anche `docs/ai-context.zip`, non creato né modificato dall'agente.
++Controlli documentali e preservazione riportati nel rapporto. Nessuna suite/build/migrazione
++o verifica live SDI/AWS. Non dichiarare il prodotto verificato o pronto alla produzione.
++
++## Prossimo passo
++
++Revisione PM del diff documentale corrente. Primi candidati: A7 parametri/runbook DEV,
++A8 revisione e futuro target migrazioni isolato, A9 progetto minimo fake; poi V1/A10/V2.
++Scope/lifecycle/fiscalità necessari restano da chiudere per V1; A9 può essere discusso prima.
++Il PM può rendere RDY soltanto attività con requisiti completi e fonte di autorizzazione;
++nessun automatismo dalla chiusura di una dipendenza. Nessun commit/integration già effettuato.
++
++## Regola di aggiornamento
++
++All'avvio confrontare HEAD/working tree con questo documento. Gli esecutori futuri scrivono
++rapporti univoci in runs, non questo file. Il coordinatore raccoglie i rapporti e aggiorna
++serialmente dopo attività coerenti, cambi di scope/decisione/blocco e prima della consegna.
++Un nuovo coordinatore va designato esplicitamente prima della scrittura; niente claim
++concorrenti su checkout divergenti. Storico in Git, decisioni durevoli nel registro.
+--- /dev/null
++++ b/docs/ai-context/sources/architecture-assessment.md
+@@ -0,0 +1,145 @@
++# Archivio — Analisi architetturale Atlas e flussi SDI
++
++## Provenienza e integrità epistemica
++
++Fonte: risposta dell'assistente alla richiesta PM «Analizza l'architettura del progetto
++Atlas-Fatturazione e ricostruisci i workflow di creazione, invio ... ed esiti SDI», nella chat
++corrente, precedente al Documentation Readiness Assessment. Ricostruita in archivio il 2026-10-26.
++Questa è una **trasposizione strutturata dei risultati**, non un export verbatim della chat.
++Non è disponibile un permalink o un file originario: non vengono inventati.
++**Rettifica successiva del PM:** Atlas è multirepo con frontend, backend e workers AWS Lambda.
++La conclusione dell'assistente che la root unica contraddicesse il multirepo era un'inferenza
++errata: i comandi descrivono il checkout locale, non l'architettura. Vedere [D-006](../DECISIONS.md).
++Checkout delle analisi riconducibile alla base `f5ca4af8778186869d052766b6f542143e9efc30`;
++la corrispondenza è stata ricontrollata in fase di recupero, non annotata come misura originaria.
++Nessuna raccomandazione di questa analisi è automaticamente una decisione PM.
++
++## Conclusione originale
++
++Il ciclo fattura→SDI→esiti non è completo. Creazione e PDF/XML locali collegati; sender Lambda
++isolato con fake, senza producer applicativo né aggiornamento persistente. Gestione esiti mancante.
++La destinazione AWS serverless viene dal PM, non è infrastruttura già implementata.
++
++## Componenti e percorso verificato
++
++| Componente | Stato | Evidenza, simbolo e righe indicative |
++| --- | --- | --- |
++| Editor e creazione | Implementato | [InvoiceEditor](../../../frontend/src/pages/InvoiceEditor.tsx), executeSubmit 902; [route](../../../backend/app/modules/invoices/router.py), create_invoice 19 |
++| Persistenza | Implementata | [InvoiceService](../../../backend/app/modules/invoices/services/invoice_service.py), create_invoice 73: relazioni, movimenti IVA 182, commit 185 |
++| PDF/XML locali | Implementati con limiti | [service](../../../backend/app/modules/invoices/documents/service.py), generate_documents 55, get_for_download 97 |
++| Async documenti | Parziale: in-process | [job](../../../backend/app/workers/invoice_documents.py), generate_invoice_documents_job 17, dispatcher 32; MAX_ATTEMPTS=3 |
++| Modulo XML separato | Presente, non raccordato al generatore API | [FatturaPAService](../../../backend/app/modules/invoices/xml/service.py), generate_xml 43; [validator](../../../backend/app/modules/invoices/xml/validator.py), validate_xml_string 205 |
++| Job SDI | Implementato come contratto | [SdiTransmissionJob](../../../shared-python/src/atlas_fatturazione/contracts/sdi.py), 11 |
++| SQS/S3 sender | Parziale | [handler](../../../workers/app/transmission_sender/handler.py), 15; [S3 wrapper](../../../workers/app/common/aws/s3_client.py), read_bytes 15 |
++| SDI reale | Non sviluppato nel codice esaminato | [SdiClient/FakeSdiClient](../../../workers/app/common/soap/sdi_client.py), 14, 18; handler istanzia fake a riga 20 |
++| Preparazione/pubblicazione/persistenza invii | Mancante nel percorso esaminato | Route creazione e sender non raccordati; [modelli](../../../backend/app/db/models/invoice.py) |
++| Esiti | Mancanti ingresso, parser, archivio e transizioni applicative | [create_app](../../../backend/app/main.py), router 54–56; WSDL soltanto di riferimento |
++| AWS riproducibile | IaC non individuata nel checkout | Inventario file; non ispezionato account AWS esterno |
++
++```mermaid
++flowchart TD
++ UI[Editor: bozza o invia] --> API[POST invoices]
++ API --> VALID[Pydantic e Decimal]
++ VALID --> DB[(Fattura e relazioni)]
++ DB --> RESP[201 DRAFT oppure READY]
++ RESP --> MSG[UI mostra inviata per mode 0]
++ API --> BG[BackgroundTasks]
++ BG --> DTO[DTO da dati correnti]
++ DTO --> FS[PDF XML locali]
++ DL[Download autenticato] --> FS
++ DL -->|file assente| DTO
++ DB -. preparazione mancante .-> PREP[Snapshot e trasmissione]
++ PREP -. upload da collegare .-> S3[S3]
++ PREP -. producer mancante .-> Q[SQS]
++ S3 --> W[Lambda sender]
++ Q --> W
++ W --> FAKE[FakeSdiClient]
++ FAKE --> RES[SUBMITTED RETRY FAILED in memoria]
++ RES -. persistenza mancante .-> DB
++ W -. adapter reale mancante .-> SDI[SDI]
++ SDI -. ingresso e applicazione esiti mancanti .-> DB
++```
++
++## Creazione e documenti
++
++`mode=1` è DRAFT, `mode=0` è SEND nel contratto ma diventa READY nel servizio.
++L'editor mostra il successo di invio dopo il solo POST: [editor](../../../frontend/src/pages/InvoiceEditor.tsx),
++933; [traduzione](../../../frontend/src/i18n/translations/it.ts), 155. L'azione invia in lista non ha
++handler: [Invoices](../../../frontend/src/pages/Invoices.tsx), 411.
++
++La creazione salva cliente, fattura, righe, riepiloghi, pagamenti, dettagli e documenti;
++esegue movimenti IVA e commit, poi la route pianifica il task documentale.
++`_calculate` e `_validate_calculated_totals` usano Decimal e controllano i totali:
++[servizio](../../../backend/app/modules/invoices/services/invoice_service.py), 289, 317.
++
++L'API usa `documents/xml_generator.py`, distinto da `xml/service.py`.
++Il generatore separato possiede anche `save_to_s3` e nomenclatura SDI, ma non è il producer
++del flusso di creazione: [save_to_s3](../../../backend/app/modules/invoices/xml/generator.py), 687.
++Nel generatore API: FPR12 e RF01 fissi, progressivo da porzione UUID, fallback anagrafici,
++quantità/prezzi a due decimali e nessuna validazione XSD finale:
++[build_invoice_xml](../../../backend/app/modules/invoices/documents/xml_generator.py), 18, 45.
++L'API ammette PA con codice a sei caratteri: [schema](../../../backend/app/modules/invoices/schemas/api.py),
++87. La conformità del percorso PA non è stata certificata.
++
++## Sender ed errori
++
++`process_job` legge bytes S3 e chiama receive. La mappatura **codificata**, senza attribuzione
++normativa aggiuntiva, è EI02→RETRY; altro errore→FAILED; ID+data→SUBMITTED;
++risposta incompleta→FAILED/incomplete_sdi_response:
++[service](../../../workers/app/transmission_sender/service.py), 29.
++Il risultato include sdi_id/rx_date/error ma l'handler restituisce soltanto ID messaggio,
++ID trasmissione e stato. Nessuna persistenza. ON_HOLD/SENDING sono enum, non macchina persistente:
++[statuses](../../../workers/app/common/domain/statuses.py), 4.
++
++## Criticità conservate
++
++| Problema | Evidenza | Conseguenza |
++| --- | --- | --- |
++| RETRY restituito normalmente, senza batchItemFailures | [handler](../../../workers/app/transmission_sender/handler.py), 25–38 | Nessuna richiesta di retry parziale nel contratto standard SQS |
++| Eccezioni JSON/schema/S3 non gestite per record | Stesso handler | Invocazione fallita dopo precedenti elaborazioni; ripetizione possibile |
++| Nessuna deduplica/claim persistente; tentativi non governano processo | [service](../../../workers/app/transmission_sender/service.py), 29; [contratto](../../../shared-python/src/atlas_fatturazione/contracts/sdi.py), 25 | Doppia consegna richiama il client |
++| Commit separato dal task in memoria; esaurimento tentativi solo log | [job](../../../backend/app/workers/invoice_documents.py), 17 | Lavoro perso senza stato durevole |
++| DTO legge anagrafiche correnti; PDF/XML riusati separatamente | [service documenti](../../../backend/app/modules/invoices/documents/service.py), 73, 154 | Rigenerazione non storicamente stabile, possibili divergenze |
++| Lock asyncio solo nel processo | [service](../../../backend/app/modules/invoices/documents/service.py), 27, 135 | Atomicità del file non equivale a coordinamento multiistanza |
++| Download per numero senza anno/sezionale | [repository](../../../backend/app/modules/invoices/documents/repository.py), 15; [indice](../../../backend/app/db/models/invoice.py), 256 | Selezione ambigua fra fatture valide |
++| Creazione senza chiave idempotenza; IntegrityError non tradotto nel servizio | [create_invoice](../../../backend/app/modules/invoices/services/invoice_service.py), 204 | Conflitti senza recupero applicativo controllato |
++| Movimenti IVA anche DRAFT, sync login solo READY/ISSUED | [creazione](../../../backend/app/modules/invoices/services/invoice_service.py), 182; [sync](../../../backend/app/modules/vat/services/vat_login_sync_service.py), 41 | Lifecycle contabile incoerente da chiarire |
++| tenant_id del job non verificato contro fattura/oggetto | [sender](../../../workers/app/transmission_sender/service.py), 29 | Schema non sostituisce autorizzazione |
++
++Protezioni già presenti: download filtrato per azienda e scrittura con file temporaneo/fsync/replace.
++
++## Esiti e passive
++
++Mancano ingresso autenticato, archivio originale, parsing/correlazione/deduplica, eventi fuori ordine,
++transazioni, storico, riconciliazione, API e UI esiti. Invoice ha predisposizioni XML/issued_at ma
++non uno storico trasmissioni: [modello](../../../backend/app/db/models/invoice.py), 116;
++stati DRAFT/READY/ISSUED/CANCELLED: [enum](../../../backend/app/modules/invoices/domain/enums.py), 168.
++
++L'import passivo non è un parser esiti. Ricerca hash non protetta da indice univoco concorrente;
++verifica destinatario stub e S3 TODO:
++[import](../../../backend/app/modules/passive_invoices/services/passive_invoice_import_service.py),
++41, 145, 213; [indice hash](../../../backend/app/db/models/invoice.py), 278.
++
++## Dipendenze e raccomandazioni originali — non approvate
++
++Backend FastAPI/Pydantic/SQLAlchemy/PostgreSQL; PDF Jinja2/xhtml2pdf e XML lxml.
++Worker boto3/S3, contratto condiviso Pydantic e protocollo SdiClient.
++Backend senza dipendenza runtime boto3/contratti condivisi; worker con override locale verso shared:
++[backend manifest](../../../backend/pyproject.toml), [workers manifest](../../../workers/pyproject.toml).
++
++Raccomandati: persistenza trasmissioni/tentativi/esiti e outbox; snapshot immutabile, unico percorso
++XML validato, upload stabile; dispatch recuperabile; claim e idempotenza; retry parziali/DLQ;
++archivio prima dell'ack; ingressi esiti transazionali; IaC/IAM/segreti/allarmi/runbook.
++Caso centrale: SDI riceve il file ma risposta o scrittura DB si perdono. Serve riconciliazione,
++non promessa di exactly-once né retry cieco. Regole fiscali/transizioni vanno verificate.
++
++## Verifiche originali e limiti
++
++Lettura codice/chiamanti/route/modelli/migrazioni/manifest/test, ricerche rg e stato Git.
++Test scritti per creazione/download/generatori/contratto/mapping fake, ma non eseguiti:
++[test sender](../../../workers/tests/test_transmission_sender.py), 47;
++[test documenti](../../../backend/tests/test_invoice_documents.py), 38 (parsing, non gate XSD).
++Nessuna suite/build/migrazione/AWS/SDI eseguita. Nessuna modifica file nell'analisi originale.
++Stato Git originale: `.idea/` preesistente non tracciata. Root unica osservata nel checkout;
++l'interpretazione originaria come contraddizione del README è rettificata sopra.
++Le assenze riguardano il checkout esaminato, non infrastrutture/account esterni sconosciuti.
+--- /dev/null
++++ b/docs/ai-context/sources/documentation-readiness-assessment.md
+@@ -0,0 +1,149 @@
++# Archivio — Documentation Readiness Assessment
++
++## Provenienza
++
++Fonte: risposta dell'assistente alla richiesta PM «eseguire un Documentation Readiness Assessment
++dell'intero progetto Atlas-Fatturazione», nella chat corrente dopo l'analisi architetturale.
++Trasposizione strutturata del 2026-10-26; **non export verbatim**. Nessun permalink inventato.
++La base Git è quella riconfermata nella ricostruzione: `f5ca4af8778186869d052766b6f542143e9efc30`.
++Le raccomandazioni non sono approvazioni; la ricostruzione documentale successivamente approvata
++non autorizza sviluppo, infrastruttura o norme fiscali per inferenza.
++**Rettifica successiva del PM:** progetto multirepo con frontend, backend e workers AWS Lambda.
++L'inferenza dell'assistente di un multirepo superato era errata; la root Git unica è soltanto
++un'osservazione sul checkout. [D-006](../DECISIONS.md) prevale sull'interpretazione originale.
++
++## Risposta originale
++
++Informazioni sufficienti per proseguire diversi interventi tecnici e una verticale dimostrativa;
++insufficienti per completare responsabilmente il prodotto di produzione. Servono decisioni C
++e verifica delle fonti B. Scope, lifecycle, tenant, auth, canale, conservazione e obiettivi operativi
++sono i principali blocchi. A/B/C identifica la provenienza della soluzione, non stato implementativo.
++
++## Documentazione e contraddizioni
++
++Buona distinzione di fonti correnti/storiche nell'[inventario](../../README.md), 7,
++e nell'[indice backend](../../../backend/docs/README.md), 11. Non individuati ADR formali o baseline
++completa del rilascio. Backlog citato ma assente. [README](../../../README.md), 19.
++API descrittive comprendono invio email/PEC, upload e deleghe, non implementati come contratti
++SDI dalle route: [API](../../../backend/docs/api-endpoints.md), 376;
++[registrazioni](../../../backend/app/main.py), 54.
++
++Snapshot divergenti: frontend richiede savePaymentProfile, Pydantic lo rende opzionale;
++alias esigibilità diversi; TD29 presente nell'enum ma non nei due snapshot POST:
++[FE schema](../../../frontend/docs/invoices.post.schema.json), 8;
++[BE schema](../../../backend/docs/invoices.post.schema.json), 142;
++[Pydantic](../../../backend/app/modules/invoices/schemas/api.py), 192;
++[enum](../../../backend/app/modules/invoices/domain/enums.py), 53.
++L'assessment aveva indicato una contraddizione fra README multirepo/futura root e root Git unica;
++questa interpretazione è rettificata sopra, senza cancellare la provenienza del rilievo originale.
++
++## Matrice di copertura originale, sintetizzata
++
++Confidenza riferita alla lettura locale, non a conformità o maturità.
++
++| Dominio | Disponibile / implementato | Lacuna | Classe | Criticità / confidenza |
++| --- | --- | --- | --- | --- |
++| Attive | Contratto, Decimal, persistenza | Lifecycle, emissione, correzione, numerazione; SEND→READY | A/B/C | Bloccante / alta |
++| Passive | Guida, import/hash/IVA | Ingresso SDI, destinatario, matching, S3, eccezioni | A/B/C | Bloccante / alta |
++| FatturaPA | Converter/calcolatore/XSD/test separati | Generatore API diverso, FPR12/RF01 fissi, perimetro fiscale | A/B/C | Bloccante / alta |
++| SDI | Job, SQS/S3, protocollo/fake | Producer, reale, persistenza e canale qualificato | A/B/C | Bloccante / alta |
++| Esiti | WSDL e riferimenti | Parser, correlazione, archivio, transizioni e azioni utente | A/B/C | Bloccante / alta |
++| IVA | Formula saldo/riporto, periodi e snapshot | Trimestrale/date automatiche; movimenti immediati vs futura approvazione SDI | A/B/C | Bloccante / alta locale |
++| Auth | JWT/sessionStorage, utente attivo | Password condivisa; credenziale individuale/lifecycle assenti | A/C | Bloccante / alta |
++| Tenancy | Query/download per company_id | User=azienda, ruoli/deleghe non definiti, worker senza check relazioni | A/C | Bloccante / alta |
++| Documenti | Download, errori, file atomici | Snapshot corrente, numero ambiguo, raccordo AWS | A/C | Bloccante / alta |
++| Conservazione/privacy | Bozze esplicite | Processo/responsabilità/retention/export/cessazione | B/C | Bloccante / alta locale, media quadro esterno |
++| AWS | Direzione PM e consumer parziale | Topologia, IAM, rete, certificati, DB, allarmi/recovery | A/B/C | Bloccante / alta sul checkout |
++| Deployment/qualità | Avvio, test, versioning package | Runbook/pipeline/restore/RPO-RTO; typing permissivo | A/C | Bloccante / alta |
++| Altre UI | Pagine presenti | Mock non equivale a scope rilascio | C | Alta / alta |
++
++Evidenze per dominio: [creazione](../../../backend/app/modules/invoices/services/invoice_service.py), 73;
++[import](../../../backend/app/modules/passive_invoices/services/passive_invoice_import_service.py), 145;
++[generatore API](../../../backend/app/modules/invoices/documents/xml_generator.py), 18;
++[sender](../../../workers/app/transmission_sender/handler.py), 15;
++[WSDL](../../../backend/resources/SDIcoop/schemas/latest/TrasmissioneFatture_v1.1.wsdl), 40;
++[guida IVA](../../../backend/docs/vat_and_passive_invoices_README.md), 118, 232;
++[login](../../../backend/app/modules/auth/router.py), 205;
++[documenti](../../../backend/app/modules/invoices/documents/service.py), 154;
++[privacy](../../../frontend/src/docs/privacy_it.md), 62;
++[config typing](../../../frontend/tsconfig.app.json), 19;
++[deleghe mock](../../../frontend/src/pages/Delegations.tsx), 11.
++
++## Garanzie di produzione esaminate
++
++- Stati fattura/trasmissione non raccordati; nessuna matrice evento/precondizioni/permessi/effetti.
++- Idempotenza/retry richiesti dalla policy, non implementati dal sender; tentativi nel job
++  non controllano il processing. [handler](../../../workers/app/transmission_sender/handler.py), 25.
++- Riconciliazione assente per risposta persa, eventi anticipati/duplicati e divergenza locale.
++- XSD test locale aggiunge elementFormDefault=qualified e importa firma stub con skip:
++  [fixture](../../../backend/tests/test_xml/conftest.py), 37;
++  [schema locale](../../../backend/resources/invoices/schemas/fattura_pa_latest/Schema_VFPR12_v1.2.3_local.xsd.xml), 2;
++  [stub](../../../backend/resources/invoices/schemas/fattura_pa_latest/xmldsig-stub.xsd), 11.
++  Test locali non provano output reale conforme al pacchetto ufficiale né firma crittografica.
++- Tre WSDL importano nomi .xsd assenti esattamente a quei percorsi; esistono alcune copie .xsd.xml,
++  manca la risoluzione riproducibile. [Ricezione](../../../backend/resources/SDIcoop/schemas/latest/RicezioneFatture_v1.0.wsdl), 14;
++  [RiceviFile](../../../backend/resources/SDIcoop/schemas/latest/SdIRiceviFile_v1.0.wsdl), 14;
++  [Trasmissione](../../../backend/resources/SDIcoop/schemas/latest/TrasmissioneFatture_v1.1.wsdl), 14.
++- Snapshot/archiviazione e conservazione a norma sono problemi distinti.
++- Threat model browser utile ma parziale per ingresso SDI/AWS; domini/CSP/anti-XSS ancora aperti:
++  [threat model](../../security/network-and-client-state.md), 23.
++- Nessuna procedura completa restore, replay/DLQ, scadenza certificati o recovery database individuata.
++
++## Piano di recupero originale — ID conservati
++
++| ID | Informazione/attività | Responsabile proposto | Fonte | Blocco |
++| --- | --- | --- | --- | --- |
++| A1 | Consolidare API e snapshot, distinguere presente/futuro | Sviluppatore | Route/Pydantic | Client e contract test |
++| A2 | Rendere riproducibili XSD/WSDL e provenienza | Sviluppatore | Risorse + B2 | Adapter e validazione |
++| A3 | Deduplica durevole, errori per record, bounded retry, ack dopo persistenza | Sviluppatore | Policy/contratto/AWS | Pipeline simulata |
++| A4 | Test crash/concorrenza/duplicati/fuori ordine | Sviluppatore | Invarianti + C4/C10 | Consistenza |
++| A5 | Allineare typing, test, packaging e migrazioni | Sviluppatore | Policy/manifest/README | Gate |
++| A6 | Aggiornare inventario, repository e comandi distinguendo progetto e checkout | Sviluppatore | Checkout e chiarimento PM D-006 | Onboarding/pipeline |
++| B1 | Regole fiscali dei casi inclusi | Referente fiscale + sviluppatore | Agenzia/normativa | Motore fiscale |
++| B2 | XSD/WSDL/controlli/errori/esiti ufficiali applicabili | Sviluppatore integrazione | FatturaPA/Agenzia | XML/SDI |
++| B3 | Sicurezza/interoperabilità/qualificazione canale | Titolare + tecnico | Procedura ufficiale | Ingresso/collaudo |
++| B4 | Conservazione/privacy/cancellazione applicabili | Consulente competente | Agenzia/AgID/normativa | Policy e contratti |
++| B5 | Vincoli AWS batch/timeout/payload/rete/recovery | Infrastruttura | AWS ufficiale | IaC/integrazione |
++| C1 | Scope rilascio e UI mock da escludere | PM | Baseline approvata | Accettazione/stima |
++| C2 | Tenant, organizzazioni, multiutente/multiazienda/deleghe | PM + tecnico | ADR | Schema e accesso |
++| C3 | Identity provider o gestione interna e lifecycle | PM + tecnico | ADR | Auth definitiva |
++| C4 | Congelamento/modifiche/correzioni per fase | PM + fiscale | Lifecycle | Stati/snapshot/UI |
++| C5 | Assegnazione numeri/sezionali/concorrenza | PM + fiscale | Regole + B1 | Numerazione |
++| C6 | Titolarità canale/certificati/accreditamento | PM | Piano operativo | SDI reale |
++| C7 | Passive dubbie/non attribuite/duplicate/correzioni | PM + fiscale | Import/exception workflow | Ricezione |
++| C8 | Conservazione offerta/integrata/esterna, export/cessazione | PM + consulente | Contratto e policy | Conservazione/offboarding |
++| C9 | SLA, RPO/RTO, volumi, budget e incidenti | PM + tecnico | Obiettivi operativi | AWS/recovery |
++| C10 | Retry manuali e incerti, audit e feedback | PM + tecnico | Workflow | Console/recovery |
++
++Questi ruoli non erano incarichi assegnati. Sequenza raccomandata: decisioni minime, B mirate,
++contratti/ADR, verticale simulata, collaudo e recovery. A1/A2/A5 possono avanzare come analisi;
++nessuna autorizzazione di implementazione derivata da questa frase.
++
++## Documenti raccomandati — non già prodotti nell'assessment
++
++Baseline rilascio/matrice fiscale; lifecycle; ADR identità/tenant/auth; contratto SDI versionato;
++specifica consistenza distribuita; ADR AWS/obiettivi operativi; policy dati/conservazione;
++piano rilascio/runbook. Documenti brevi approvati prima delle implementazioni dipendenti.
++
++## Fonti esterne consultate nell'assessment originale
++
++- [AWS error handling SQS/Lambda](https://docs.aws.amazon.com/en_en/lambda/latest/dg/services-sqs-errorhandling.html): retry e partial batch.
++- [Agenzia — conservazione](https://agenziaentrate.gov.it/portale/web/guest/aree-tematiche/fatturazione-elettronica/guida-fatturazione-elettronica/come-predisporre-inviare-ricevere-fe/come-si-conservano-fe): conservazione diversa da semplice storage.
++- [AgID — gestione documentale](https://www.agid.gov.it/it/ambiti-intervento/gestione-documentale): quadro da approfondire.
++- Aperture dirette delle pagine FatturaPA di documentazione SDI e FatturaPA: 403.
++  Non verificata la versione ufficiale corrente dei pacchetti locali. Nessuna nuova verifica web
++  effettuata dalla sola archiviazione. [Avvertenza risorse](../../../backend/resources/README.md), 15.
++- PDF locali: lettura testuale selettiva di indici e riferimenti su invio/notifiche/quadratura/reinoltro,
++  non lettura integrale o attestazione di aggiornamento:
++  [trasmissione 3.2](../../../backend/resources/SDIcoop/documents/latest/Istruzioni-per-il-servizio-SDICoop-Trasmissione-versione3.2.pdf),
++  [ricezione 3.2](../../../backend/resources/SDIcoop/documents/latest/Istruzioni-per-il-servizio-SDICoop-Ricezione-versione3.2.pdf),
++  [specifiche 1.8.3](../../../backend/resources/SDIcoop/documents/latest/Specifiche-tecniche-SdI-versione-1.8.3.pdf).
++
++## Verifiche originali e limiti
++
++Inventario, ricerca ADR/TODO/config, confronto codice/chiamanti/modelli/migrazioni/test;
++confronto JSON strutturale, nessuna chiave duplicata o ref locale irrisolto nei tre snapshot
++controllati; controllo import WSDL e differenze XSD; PDF selettivi; fonti web e Git.
++Non eseguite suite/build/migrazioni/validazione completa contratti/firma/interoperabilità/AWS/
++restore/carico. Non verificata storia sensibile citata dall'inventario. Nessun file modificato
++nell'assessment. `.idea/` preesistente non tracciata. Valutazione statica, non certificazione.
+--- /dev/null
++++ b/docs/ai-context/tasks/A1.yaml
+@@ -0,0 +1,42 @@
++schema_version: 1
++id: A1
++title: Consolidare contratti API e snapshot
++description: 'Attività futura da analizzare o autorizzare: Mappa API presenti/future e differenze alias/optionalità/codici
++  documento, proposta di contract test. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P1
++classification:
++- A
++dependencies: []
++scope:
++  in:
++  - Mappa API presenti/future e differenze alias/optionalità/codici documento, proposta di contract test
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Mappa API presenti/future e differenze alias/optionalità/codici documento, proposta di contract test
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A10.yaml
+@@ -0,0 +1,58 @@
++schema_version: 1
++id: A10
++title: Implementare supporto Fake SDI minimo per V2
++description: 'Futura implementazione minima del supporto di testing definito in A9/V1. Progetto e autorizzazione
++  mancanti: non implementare ora. Il fake può essere testato senza PostgreSQL dedicato e senza AWS.'
++status: BLK
++priority: P1
++classification:
++- A
++- B
++- C
++dependencies:
++- A9
++- V1
++- B2
++scope:
++  in:
++  - Riuso delle capacità esistenti secondo A9
++  - Ricezione/validazione XML, stato minimo e notifiche controllate
++  - Scenari successo/scarto/timeout dopo ricezione e fixture notifiche per V2
++  out:
++  - DB dedicato, UI o replica completa SDI
++  - Milestone autonoma, nuove infrastrutture generiche
++  - Servizi AWS reali o qualificazione SDI
++acceptance_criteria:
++- Avvio e reset semplici e riproducibili, nessun DB dedicato
++- Quattro scenari osservati nei test senza random o attese lunghe
++- Timeout avviene dopo registrazione del documento ricevuto
++- Validazione XML con schema identificato e limiti dichiarati
++- Notifiche correlabili e duplicabili/fuori ordine tramite fixture, senza broker aggiuntivo solo per il
++  fake
++- Nessun accesso reale SDI/AWS e nessuna promessa di conformità
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/tasks/A9.yaml
++- docs/ai-context/tasks/V1.yaml
++- docs/ai-context/tasks/V2.yaml
++blocking_decisions:
++- C1
++- C4
++- C10
++blocked_reason: Specifiche/dipendenze o decisioni mancanti; nessuna autorizzazione PM a implementare.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/A11.yaml
+@@ -0,0 +1,48 @@
++schema_version: 1
++id: A11
++title: Definire ammissione job notturni e riserva quota
++description: Raccogliere requisiti tecnici per il futuro obiettivo 00:00-08:00 Europe/Rome, fino a due
++  job leggeri e uno pesante, revisione umana e 40% di quota settimanale riservata. Scheduler e quota control
++  non implementati; nessun avvio ora.
++status: TODO
++priority: P2
++classification:
++- A
++- C
++dependencies: []
++scope:
++  in:
++  - Definizione leggero/pesante e consumo stimato
++  - Fonte quota e reset settimanale da verificare senza assumere API disponibili
++  - Proposta su ammissione, concorrenza, sforamento 08:00 e coordinamento
++  out:
++  - Creazione automazioni o scheduler
++  - Esecuzione job, lettura quota account o cambio limiti
++  - Auto-promozione RDY/DONE o merge senza PM
++acceptance_criteria:
++- Metriche job e fonte affidabile della quota definite o blocchi espliciti
++- Piano tutela 40% residuo considerando altri consumi e incertezza, non quota notturna fissa
++- Semantica 08:00/DST/riavvii e parallelismo da approvare esplicita
++- RDY solo PM, revisione umana e handoff singolo scrittore preservati
++- Nessun requisito implicito di scheduler per V1/V2
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++- docs/ai-context/tasks/README.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/A12.yaml
+@@ -0,0 +1,53 @@
++schema_version: 1
++id: A12
++title: Piano readiness e deployment PROD AWS
++description: Futuro piano di topologia serverless, pipeline e gate PROD AWS, separato dal TEST AWS eventuale.
++  Non crea risorse e non implica che V4 TEST debba precedere produzione.
++status: BLK
++priority: P1
++classification:
++- A
++- B
++- C
++dependencies:
++- C9
++- B5
++- B3
++scope:
++  in:
++  - Proposta PROD e qualificazione canale con vincoli verificati
++  - Piano IaC/IAM/segreti/monitoraggio/backup/restore e rollback
++  - Strategia di validazione che documenti limiti DEV e necessità eventuale di TEST
++  out:
++  - Accessi/provisioning AWS o credenziali
++  - Deployment o costi ricorrenti senza autorizzazione PM
++  - Rendere TEST AWS obbligatorio senza nuova decisione
++acceptance_criteria:
++- Obiettivi C9 e vincoli B3/B5 tradotti in proposta verificabile
++- Ambienti DEV/PROD/TEST coerenti con D-007/D-008
++- Gate live/qualificazione e prove restore previste senza certificazione implicita
++- Piano esaminato dal PM prima di implementazioni o rollout AWS
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/tasks/V4.yaml
++- docs/ai-context/tasks/V5.yaml
++- docs/ai-context/tasks/V6.yaml
++blocking_decisions:
++- C6
++- C9
++blocked_reason: Specifiche/dipendenze o decisioni mancanti; nessuna autorizzazione PM a implementare.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/A2.yaml
+@@ -0,0 +1,48 @@
++schema_version: 1
++id: A2
++title: Risorse XSD/WSDL riproducibili
++description: 'Attività futura da analizzare o autorizzare: Originali e adattamenti locali distinti, manifest
++  provenienza e import risolvibili senza confondere firma e XSD. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: BLK
++priority: P1
++classification:
++- A
++dependencies:
++- B2
++scope:
++  in:
++  - Originali e adattamenti locali distinti, manifest provenienza e import risolvibili senza confondere
++    firma e XSD
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Originali e adattamenti locali distinti, manifest provenienza e import risolvibili senza confondere
++  firma e XSD
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C1
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A3.yaml
+@@ -0,0 +1,45 @@
++schema_version: 1
++id: A3
++title: Specificare idempotenza e retry durevoli
++description: 'Attività futura da analizzare o autorizzare: Invarianti chiavi/claim/ack, errori permanenti/temporanei,
++  partial batch e finestre di crash con questioni C4/C9/C10 aperte. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- A
++dependencies: []
++scope:
++  in:
++  - Invarianti chiavi/claim/ack, errori permanenti/temporanei, partial batch e finestre di crash con questioni
++    C4/C9/C10 aperte
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Invarianti chiavi/claim/ack, errori permanenti/temporanei, partial batch e finestre di crash con questioni
++  C4/C9/C10 aperte
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A4.yaml
+@@ -0,0 +1,50 @@
++schema_version: 1
++id: A4
++title: Matrice di test distribuiti
++description: 'Attività futura da analizzare o autorizzare: Scenari per crash pre/post side effect, riavvio,
++  concorrenza, duplicati, fuori ordine e divergenza DB/storage. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: BLK
++priority: P1
++classification:
++- A
++dependencies:
++- C4
++- C10
++- A3
++scope:
++  in:
++  - Scenari per crash pre/post side effect, riavvio, concorrenza, duplicati, fuori ordine e divergenza
++    DB/storage
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Scenari per crash pre/post side effect, riavvio, concorrenza, duplicati, fuori ordine e divergenza DB/storage
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C4
++- C10
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A5.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: A5
++title: Typing e gate della toolchain
++description: 'Attività futura da analizzare o autorizzare: Inventario comandi/prerequisiti e divergenze
++  policy-config, piano incrementale senza downgrade dei requisiti. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: TODO
++priority: P1
++classification:
++- A
++dependencies: []
++scope:
++  in:
++  - Inventario comandi/prerequisiti e divergenze policy-config, piano incrementale senza downgrade dei
++    requisiti
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Inventario comandi/prerequisiti e divergenze policy-config, piano incrementale senza downgrade dei requisiti
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A6.yaml
+@@ -0,0 +1,45 @@
++schema_version: 1
++id: A6
++title: Revisione inventario e onboarding
++description: 'Attività futura da analizzare o autorizzare: Link, mappa multirepo e stato del checkout, policy/storico e comandi
++  riesaminati, controlli non eseguiti espliciti e revisione PM richiesta. La creazione di questo file
++  non autorizza la sua esecuzione.'
++status: TODO
++priority: P1
++classification:
++- A
++dependencies: []
++scope:
++  in:
++  - Link, mappa multirepo e stato del checkout, policy/storico e comandi riesaminati, controlli non eseguiti espliciti e revisione
++    PM richiesta
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Link, mappa multirepo e stato del checkout, policy/storico e comandi riesaminati, controlli non eseguiti espliciti e revisione
++  PM richiesta
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/A7.yaml
+@@ -0,0 +1,47 @@
++schema_version: 1
++id: A7
++title: Configurazione PostgreSQL DEV su KatanaLab
++description: 'Preparare la configurazione DEV coerente con D-007: PostgreSQL KatanaLab via Tailscale 100.84.1.10
++  e credenziali nel .env locale non versionato. Prima chiarire endpoint completo, versione, TLS, ruolo,
++  percorso .env e isolamento; nessun accesso o segreto autorizzato ora.'
++status: TODO
++priority: P0
++classification:
++- A
++- C
++dependencies: []
++scope:
++  in:
++  - Runbook DEV e checklist dei parametri mancanti senza valori segreti
++  - Allineamento alle variabili Settings e al percorso .env già usato
++  - Futura verifica minima della connessione solo se esplicitamente inclusa nel RDY PM
++  out:
++  - Lettura/modifica .env o creazione credenziali in questa fase
++  - Provisioning PostgreSQL o modifica Tailscale
++  - Upgrade schema, reset o query sui dati di lavoro
++acceptance_criteria:
++- Runbook identifica host PM e distingue parametri confermati da porta/DB/versione/TLS/ruolo ancora mancanti
++- Percorso .env concordato con Settings, nessuna credenziale nei file versionati o log
++- Ambito di eventuale verifica live definito dal PM prima di RDY; nessuna connessione svolta per preparare
++  il task
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- backend/app/config/settings.py
++- backend/app/db/session.py
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con PM e amministratore KatanaLab
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/A8.yaml
+@@ -0,0 +1,52 @@
++schema_version: 1
++id: A8
++title: Verificare migrazioni esistenti su target DEV isolato
++description: Revisionare catena Alembic, operazioni e compatibilità con modelli; progettare e poi verificare
++  upgrade su target sacrificabile esplicitamente autorizzato. Stato DB, dati e target di prova sconosciuti;
++  non eseguire comandi DB ora.
++status: BLK
++priority: P0
++classification:
++- A
++- C
++dependencies:
++- A7
++scope:
++  in:
++  - Revisione statica upgrade/downgrade e dipendenze
++  - Piano prove su target DEV isolato con stato iniziale e dati da preservare
++  - Successiva verifica head/schema solo con autorizzazione PM specifica
++  out:
++  - Esecuzioni su DB di lavoro non sacrificabile o produzione
++  - Modifica di migrazioni applicate senza conferma PM
++  - Reset, cancellazioni o accessi DB in questa fase
++acceptance_criteria:
++- Grafo revisioni e operazioni distruttive distinti fra upgrade e downgrade
++- Limiti della generazione SQL offline valutati per revisioni con introspezione
++- Target isolato e stato iniziale confermati dal PM prima delle prove live
++- Esito upgrade e confronto modelli/schema osservati su target autorizzato, oppure blocco esplicito con
++  evidenze
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- backend/alembic.ini
++- backend/alembic_backups/env.py
++- backend/app/scripts/migrate.py
++- backend/alembic_backups/versions/0005_remove_invoice_client_snapshots.py
++- backend/alembic_backups/versions/0006_recreate_invoice_and_client_tables.py
++blocking_decisions: []
++blocked_reason: A7, stato DB e target di prova sacrificabile non confermati; accessi non autorizzati.
++owner_role: Sviluppatore con PM e amministratore KatanaLab
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/A9.yaml
+@@ -0,0 +1,49 @@
++schema_version: 1
++id: A9
++title: Progettare Fake SDI leggero per la verticale
++description: 'Definire un piccolo supporto stateful di testing riusando FakeSdiClient e validazione XML
++  esistenti: successo, scarto, timeout dopo ricezione e notifiche deterministiche. Non una replica SDI
++  o milestone indipendente.'
++status: TODO
++priority: P0
++classification:
++- A
++- C
++dependencies: []
++scope:
++  in:
++  - Specifica breve delle scelte F1-F6
++  - Contratto minimo di ingresso, stato/reset e notifiche
++  - Riuso e confini di packaging senza duplicazione fiscale
++  out:
++  - Implementazione server o nuovo database
++  - UI, SOAP/MTOM/mTLS completi o infrastruttura complessa
++  - Replica del catalogo SDI o dipendenze cloud per ogni test
++acceptance_criteria:
++- Scelte F1-F6 risolte o alternative/blocchi motivati, senza promuovere proposte a decisioni
++- Quattro scenari deterministici con input, risposta tecnica, stato ed eventuale notifica distinti
++- Stato conservato prima del timeout e strategia correlazione/reset definita
++- Riuso FakeSdiClient/validator, avvio e test automatici semplici documentati
++- Nessun DB dedicato/UI e scope subordinato a V1/V2
++references:
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- workers/app/common/soap/sdi_client.py
++- backend/app/modules/invoices/xml/validator.py
++blocking_decisions: []
++blocked_reason: null
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+--- /dev/null
++++ b/docs/ai-context/tasks/B1.yaml
+@@ -0,0 +1,46 @@
++schema_version: 1
++id: B1
++title: Regole fiscali del perimetro
++description: 'Attività futura da analizzare o autorizzare: Matrice fonti ufficiali-regole-casi-test con
++  versioni/date e revisione fiscale competente. La creazione di questo file non autorizza la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- B
++dependencies:
++- C1
++scope:
++  in:
++  - Matrice fonti ufficiali-regole-casi-test con versioni/date e revisione fiscale competente
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Matrice fonti ufficiali-regole-casi-test con versioni/date e revisione fiscale competente
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C1
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/B2.yaml
+@@ -0,0 +1,47 @@
++schema_version: 1
++id: B2
++title: Pacchetto ufficiale FatturaPA e SDI
++description: 'Attività futura da analizzare o autorizzare: Manifest URL/versioni/date/checksum e confronto
++  XSD/WSDL/controlli/errori/esiti, import e patch espliciti. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- B
++dependencies:
++- C1
++scope:
++  in:
++  - Manifest URL/versioni/date/checksum e confronto XSD/WSDL/controlli/errori/esiti, import e patch espliciti
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Manifest URL/versioni/date/checksum e confronto XSD/WSDL/controlli/errori/esiti, import e patch espliciti
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C1
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/B3.yaml
+@@ -0,0 +1,49 @@
++schema_version: 1
++id: B3
++title: Requisiti di qualificazione del canale
++description: 'Attività futura da analizzare o autorizzare: Checklist ufficiale sicurezza/certificati/interoperabilità
++  e piano collaudo, prerequisiti verificati o mancanti. La creazione di questo file non autorizza la sua
++  esecuzione.'
++status: BLK
++priority: P0
++classification:
++- B
++dependencies:
++- C6
++scope:
++  in:
++  - Checklist ufficiale sicurezza/certificati/interoperabilità e piano collaudo, prerequisiti verificati
++    o mancanti
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Checklist ufficiale sicurezza/certificati/interoperabilità e piano collaudo, prerequisiti verificati
++  o mancanti
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C6
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/B4.yaml
+@@ -0,0 +1,47 @@
++schema_version: 1
++id: B4
++title: Obblighi dati e conservazione
++description: 'Attività futura da analizzare o autorizzare: Matrice dati-obblighi-responsabilità da fonti
++  ufficiali e parere competente, retention non inventate. La creazione di questo file non autorizza la
++  sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- B
++dependencies:
++- C8
++scope:
++  in:
++  - Matrice dati-obblighi-responsabilità da fonti ufficiali e parere competente, retention non inventate
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Matrice dati-obblighi-responsabilità da fonti ufficiali e parere competente, retention non inventate
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C8
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/B5.yaml
+@@ -0,0 +1,49 @@
++schema_version: 1
++id: B5
++title: Vincoli AWS della pipeline
++description: 'Attività futura da analizzare o autorizzare: Limiti ufficiali batch/payload/timeout/rete/retry/recovery
++  e dimensionamento rispetto agli obiettivi approvati. La creazione di questo file non autorizza la sua
++  esecuzione.'
++status: BLK
++priority: P1
++classification:
++- B
++dependencies:
++- C9
++scope:
++  in:
++  - Limiti ufficiali batch/payload/timeout/rete/retry/recovery e dimensionamento rispetto agli obiettivi
++    approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Limiti ufficiali batch/payload/timeout/rete/retry/recovery e dimensionamento rispetto agli obiettivi
++  approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions:
++- C9
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C1.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: C1
++title: Perimetro del rilascio e della verticale
++description: 'Attività futura da analizzare o autorizzare: Baseline con funzionalità/clienti/documenti
++  inclusi ed esclusi, fixture e accettazione approvate. La creazione di questo file non autorizza la sua
++  esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies: []
++scope:
++  in:
++  - Baseline con funzionalità/clienti/documenti inclusi ed esclusi, fixture e accettazione approvate
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Baseline con funzionalità/clienti/documenti inclusi ed esclusi, fixture e accettazione approvate
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C1 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C10.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: C10
++title: Riconciliazione e interventi manuali
++description: 'Attività futura da analizzare o autorizzare: Responsabili e azioni consentite per invii
++  incerti/retry, audit e feedback approvati. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - Responsabili e azioni consentite per invii incerti/retry, audit e feedback approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Responsabili e azioni consentite per invii incerti/retry, audit e feedback approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C10 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C2.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: C2
++title: Tenant, organizzazioni e permessi
++description: 'Attività futura da analizzare o autorizzare: ADR con rapporto utente-azienda, multiutente/multiazienda,
++  deleghe e matrice permessi approvati. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - ADR con rapporto utente-azienda, multiutente/multiazienda, deleghe e matrice permessi approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- ADR con rapporto utente-azienda, multiutente/multiazienda, deleghe e matrice permessi approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C2 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C3.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: C3
++title: Autenticazione definitiva
++description: 'Attività futura da analizzare o autorizzare: ADR con gestione identità, credenziali, recupero
++  accesso, revoca e lifecycle sessioni approvati. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - ADR con gestione identità, credenziali, recupero accesso, revoca e lifecycle sessioni approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- ADR con gestione identità, credenziali, recupero accesso, revoca e lifecycle sessioni approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C3 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C4.yaml
+@@ -0,0 +1,45 @@
++schema_version: 1
++id: C4
++title: Lifecycle, congelamento e rettifiche
++description: 'Attività futura da analizzare o autorizzare: Matrice eventi-precondizioni-stati-effetti
++  e regole di congelamento/correzione approvate. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++- B1
++scope:
++  in:
++  - Matrice eventi-precondizioni-stati-effetti e regole di congelamento/correzione approvate
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Matrice eventi-precondizioni-stati-effetti e regole di congelamento/correzione approvate
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C4 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C5.yaml
+@@ -0,0 +1,45 @@
++schema_version: 1
++id: C5
++title: Numerazione e sezionali
++description: 'Attività futura da analizzare o autorizzare: Responsabile assegnazione, regole bozza/emissione
++  e concorrenza approvati. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++- B1
++scope:
++  in:
++  - Responsabile assegnazione, regole bozza/emissione e concorrenza approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Responsabile assegnazione, regole bozza/emissione e concorrenza approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C5 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C6.yaml
+@@ -0,0 +1,44 @@
++schema_version: 1
++id: C6
++title: Titolarità e operatività del canale SDI
++description: 'Attività futura da analizzare o autorizzare: Titolare e responsabilità su accreditamento/certificati/rotazione/incidenti
++  registrati senza segreti. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - Titolare e responsabilità su accreditamento/certificati/rotazione/incidenti registrati senza segreti
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Titolare e responsabilità su accreditamento/certificati/rotazione/incidenti registrati senza segreti
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C6 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C7.yaml
+@@ -0,0 +1,45 @@
++schema_version: 1
++id: C7
++title: Eccezioni delle fatture passive
++description: 'Attività futura da analizzare o autorizzare: Workflow destinatario non corrispondente, duplicati,
++  date, correzioni e raccordo contabile approvati. La creazione di questo file non autorizza la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++- B1
++scope:
++  in:
++  - Workflow destinatario non corrispondente, duplicati, date, correzioni e raccordo contabile approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Workflow destinatario non corrispondente, duplicati, date, correzioni e raccordo contabile approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C7 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C8.yaml
+@@ -0,0 +1,46 @@
++schema_version: 1
++id: C8
++title: Conservazione e responsabilità sui dati
++description: 'Attività futura da analizzare o autorizzare: Modello di servizio offerto/integrato/esterno,
++  export e cessazione approvati, questioni normative esplicite. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - Modello di servizio offerto/integrato/esterno, export e cessazione approvati, questioni normative
++    esplicite
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Modello di servizio offerto/integrato/esterno, export e cessazione approvati, questioni normative esplicite
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C8 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/C9.yaml
+@@ -0,0 +1,50 @@
++schema_version: 1
++id: C9
++title: Obiettivi operativi e vincoli AWS
++description: 'Decisione parzialmente definita da D-007/D-008: DEV/integrazione KatanaLab e PROD AWS, TEST
++  AWS differito. Restano da approvare volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti;
++  non riaprire gli ambienti già decisi.'
++status: TODO
++priority: P0
++classification:
++- C
++dependencies:
++- C1
++scope:
++  in:
++  - Volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti misurabili approvati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Volumi, budget, disponibilità, RPO/RTO e responsabilità incidenti misurabili approvati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Decisione C9 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
++- Distinguere ambienti già approvati da obiettivi operativi ancora aperti; nessun task portato RDY/DONE
++  per questo aggiornamento
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions: []
++blocked_reason: null
++owner_role: PM con supporto tecnico/specialistico
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: TODO
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/README.md
+@@ -0,0 +1,78 @@
++# Backlog operativo — protocollo approvato dal PM
++
++Fonte: messaggio PM di approvazione della ricostruzione, registrato come D-003 in
++[DECISIONS.md](../DECISIONS.md). Un file YAML per attività, con ID stabile e schema versione 1.
++I task iniziali sono tutti TODO o BLK: non c'è alcuna autorizzazione di sviluppo autonoma.
++L'aggiornamento D-007–D-011 aggiunge A7–A12 e mantiene gli stessi stati e limiti.
++
++## Stati e transizioni
++
++| Stato | Significato |
++| --- | --- |
++| TODO | Da analizzare o discutere |
++| RDY | Requisiti completi e attività autorizzata dal PM |
++| JOB | Acquisita da un agente |
++| REV | Implementazione completata, in attesa di revisione |
++| BLK | Bloccata da informazioni o decisioni mancanti |
++| DONE | Approvata dal PM e integrata |
++
++Solo il PM imposta RDY e DONE. Le sole transizioni consentite agli agenti sono
++**RDY → JOB** e **JOB → REV/BLK**. Nessun passaggio TODO/BLK→JOB, REV→DONE o sblocco automatico.
++Un agente segnala una variazione necessaria in un rapporto e attende istruzione PM.
++Il PM dispone anche riassegnazioni, riaperture o ritorni in RDY; l'agente non inventa altre transizioni.
++
++Per RDY il PM deve indicare una fonte di autorizzazione, verificare requisiti/scope/accettazione,
++dipendenze e decisioni bloccanti. Per DONE deve approvare e identificare l'integrazione.
++Gli agenti possono trascrivere un'istruzione PM esplicita, registrandola come atto PM;
++non possono crearne una per inferenza. Tutti i task iniziali hanno `authorization: null`.
++
++## Campi YAML
++
++`schema_version`, `id`, `title`, `description`, `status`, `priority`, `classification`,
++`dependencies`, `scope` (in/out), `acceptance_criteria`, `references`, `blocking_decisions`,
++`blocked_reason`, `owner_role`, `authorization`, `assignment`, `review`, `integration`,
++`created_on`, `updated_on`, `history`.
++
++- `classification`: lista A/B/C; le V aggregano classi diverse senza cambiare i significati.
++- `priority`: P0 blocco strutturale/produzione, P1 consolidamento, P2 secondario; è proposta.
++- `dependencies`: ID di altri task, senza cicli; non prova ordine/autorizzazione di esecuzione.
++- `references`: percorsi relativi alla root Git; riferimenti conversazionali tramite DECISIONS.
++- `blocking_decisions`: ID C ancora aperti; non implica che il task di discussione C sia approvato.
++- `authorization`: null inizialmente; per RDY fonte PM, ambito e data. Non basta una roadmap.
++- `assignment`: null inizialmente; per JOB agente, branch/worktree e run_id.
++- `review`/`integration`: null inizialmente; REV richiede rapporto, DONE approvazione PM e commit integrato.
++- `history`: eventi con data, attore, stato precedente/successivo e motivo/fonte.
++
++## Acquisizione e concorrenza
++
++Prima di RDY→JOB il coordinatore serializza assegnazioni su un checkout canonico, verifica
++stato più recente e assenza di altro assegnatario e registra claim/branch/run. YAML non fornisce
++un lock distribuito: nessun polling autonomo con acquisizioni concorrenti su copie divergenti.
++Un agente senza coordinamento non acquisisce lavoro. Le dipendenze devono risultare DONE,
++salvo diversa autorizzazione PM esplicita e registrata. Conflitti di scope si segnalano prima del lavoro.
++
++Gli esecutori scrivono solo il proprio [rapporto](../runs/README.md) e il task assegnato;
++non aggiornano contemporaneamente SESSION_HANDOFF o task altrui. Nessun orchestratore è
++installato o avviato da questo protocollo. Nessun commit/push/deploy implicito.
++
++## Revisione
++
++Il revisore registra esiti nel rapporto, non approva il task al posto del PM. REV non certifica
++produzione. Se emergono problemi in REV, chiedere al PM la disposizione, senza introdurre
++transizioni agenti aggiuntive. Per BLOCCO elencare domanda, responsabile e lavoro impedito.
++
++Validazione proposta per ogni modifica: parsing YAML, campi/tipi/enumerazioni, ID univoci,
++dipendenze esistenti/acicliche, riferimenti validi e coerenza fra stato/autorizzazioni. La validazione
++documentale non può autenticare l'identità del PM né sostituisce revisione Git e controllo umano.
++
++## Esecuzioni future e prime priorità
++
++L'obiettivo notturno è in [AUTONOMOUS_EXECUTION](../AUTONOMOUS_EXECUTION.md): 00:00–08:00,
++fino a due job leggeri e uno pesante, 40% di quota settimanale riservata e revisione umana.
++Non esistono scheduler o controllo quota automatico implementati. Nessuna partenza per il solo
++arrivo della finestra, nessuna quota stimata assunta come reale, nessun nuovo permesso sui task.
++
++Primi candidati da discutere col PM: A7 PostgreSQL DEV, A8 migrazioni, A9 progetto fake,
++V1 contratti verticale, A10 supporto fake minimo e V2 integrazione. Tutti TODO/BLK.
++V4 AWS TEST è differito e non condizione obbligatoria della verticale; A11 futuro scheduler
++non deve assorbire lo scope della prima verticale.
+--- /dev/null
++++ b/docs/ai-context/tasks/V1.yaml
+@@ -0,0 +1,64 @@
++schema_version: 1
++id: V1
++title: Contratti della prima verticale simulata
++description: 'Attività futura da analizzare o autorizzare: Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI,
++  transizioni e accettazione completa per V2. La creazione di questo file non autorizza la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- A
++- B
++- C
++dependencies:
++- C1
++- C4
++- C5
++- C10
++- B2
++- A1
++- A3
++- A9
++scope:
++  in:
++  - Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI, transizioni e accettazione
++    completa per V2
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Modifiche applicative, a modelli o database
++  - Provisioning AWS, invii reali o pubblicazione contratti legali
++acceptance_criteria:
++- Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI, transizioni e accettazione completa
++  per V2
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- DEV e integrazione KatanaLab; supporto fake minimo secondo A9, nessun TEST AWS obbligatorio
++- Scenari successo/scarto/timeout dopo ricezione/notifiche con scelte F1-F6 esplicite
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C1
++- C4
++- C5
++- C10
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/V2.yaml
+@@ -0,0 +1,66 @@
++schema_version: 1
++id: V2
++title: Verticale end-to-end con SDI simulato
++description: 'Attività futura da analizzare o autorizzare: UI-creazione-snapshot-validazione-lavoro durevole-fake-esito
++  persistito-consultazione secondo V1. La creazione di questo file non autorizza la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- A
++- B
++- C
++dependencies:
++- V1
++- A4
++- A7
++- A8
++- A10
++scope:
++  in:
++  - UI-creazione-snapshot-validazione-lavoro durevole-fake-esito persistito-consultazione secondo V1
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Implementazione prima di RDY del PM
++  - Scope commerciale non approvato
++  - SDI e AWS reali
++  - Certificazione di conformità fiscale o produzione
++  - DB dedicato al fake, UI del simulatore o replica SDI completa
++acceptance_criteria:
++- UI-creazione-snapshot-validazione-lavoro durevole-fake-esito persistito-consultazione secondo V1
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- PDF/XML dello stesso snapshot e schema ufficiale identificato
++- Messaggi/esiti duplicati e fuori ordine, retry limitati e riavvio coperti
++- Risposta persa gestita come incerta senza reinvio cieco o promessa exactly-once
++- Isolamento tenant e simulatore esplicito; test/build pertinenti osservati
++- Prima integrazione DEV su KatanaLab, test automatici senza servizi cloud reali a ogni esecuzione
++- Fake stateful leggero riusato da A10 come supporto, non milestone autonoma
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C1
++- C4
++- C5
++- C10
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/V3.yaml
+@@ -0,0 +1,60 @@
++schema_version: 1
++id: V3
++title: Robustezza e identità definitive
++description: 'Attività futura da analizzare o autorizzare: Auth/tenancy secondo ADR, concorrenza, audit,
++  riconciliazione e recovery verificati. La creazione di questo file non autorizza la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- A
++- C
++dependencies:
++- V2
++- C2
++- C3
++- C4
++- C10
++- A5
++scope:
++  in:
++  - Auth/tenancy secondo ADR, concorrenza, audit, riconciliazione e recovery verificati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Implementazione prima di RDY del PM
++  - Scope commerciale non approvato
++acceptance_criteria:
++- Auth/tenancy secondo ADR, concorrenza, audit, riconciliazione e recovery verificati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Autorizzazione PM specifica per operazioni esterne, costi, credenziali e deployment; nessuna autorizzazione
++  attuale
++- Hardening verificabile in DEV KatanaLab senza introdurre implicitamente TEST AWS
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C2
++- C3
++- C4
++- C10
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/V4.yaml
+@@ -0,0 +1,59 @@
++schema_version: 1
++id: V4
++title: TEST AWS eventuale e differito
++description: La precedente proposta di AWS non produttivo obbligatorio è superata da D-007/D-008. Valutare
++  un TEST AWS separato solo se dataset consolidati o integrazioni non riproducibili adeguatamente in DEV
++  lo richiedono; nessun ambiente ora autorizzato.
++status: BLK
++priority: P2
++classification:
++- A
++- B
++- C
++dependencies:
++- V3
++- C9
++- B3
++- B5
++scope:
++  in:
++  - Documentare il bisogno concreto di TEST AWS e proposta di ambiente/costi
++  - Solo dopo decisione e RDY PM, eventuale infrastruttura non produttiva con dati autorizzati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Implementazione prima di RDY del PM
++  - Scope commerciale non approvato
++  - Prerequisito obbligatorio per V1/V2/V5/V6
++  - Accessi o servizi AWS nella fase attuale
++acceptance_criteria:
++- Necessità di dataset consolidati o limite DEV dimostrati
++- Decisione PM specifica su opportunità, costi e scope TEST
++- Nessun blocco artificiale della verticale DEV o qualificazione dovuto alla sola assenza di TEST AWS
++- Eventuali deploy/restore/allarmi verificati solo se e quando autorizzati
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C6
++- C9
++blocked_reason: TEST AWS differito dal PM; manca un limite DEV documentato o necessità di dataset consolidati
++  e una successiva decisione/autorizzazione PM.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/V5.yaml
+@@ -0,0 +1,58 @@
++schema_version: 1
++id: V5
++title: Adapter SDI reale e qualificazione
++description: 'Attività futura da analizzare o autorizzare: Adapter reale esplicito, nessun fallback fake,
++  interoperabilità osservata e procedure operative. La creazione di questo file non autorizza la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- A
++- B
++- C
++dependencies:
++- V3
++- A12
++- C6
++- B2
++- B3
++scope:
++  in:
++  - Adapter reale esplicito, nessun fallback fake, interoperabilità osservata e procedure operative
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Implementazione prima di RDY del PM
++  - Scope commerciale non approvato
++acceptance_criteria:
++- Adapter reale esplicito, nessun fallback fake, interoperabilità osservata e procedure operative
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Autorizzazione PM specifica per operazioni esterne, costi, credenziali e deployment; nessuna autorizzazione
++  attuale
++- Preparazione PROD/qualificazione secondo A12; TEST AWS V4 eventuale, non dipendenza obbligatoria
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C6
++- C10
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+--- /dev/null
++++ b/docs/ai-context/tasks/V6.yaml
+@@ -0,0 +1,65 @@
++schema_version: 1
++id: V6
++title: Gate finale e rilascio produzione
++description: 'Attività futura da analizzare o autorizzare: Scope accettato, fiscalità/privacy/conservazione,
++  test/build/migrazioni/restore, rollback e monitoraggio verificati. La creazione di questo file non autorizza
++  la sua esecuzione.'
++status: BLK
++priority: P0
++classification:
++- A
++- B
++- C
++dependencies:
++- V5
++- B1
++- B4
++- C7
++- C8
++- C9
++- A12
++scope:
++  in:
++  - Scope accettato, fiscalità/privacy/conservazione, test/build/migrazioni/restore, rollback e monitoraggio
++    verificati
++  out:
++  - Sviluppi o operazioni fuori dallo scope autorizzato
++  - Promozioni RDY/DONE da parte degli agenti
++  - Implementazione prima di RDY del PM
++  - Scope commerciale non approvato
++acceptance_criteria:
++- Scope accettato, fiscalità/privacy/conservazione, test/build/migrazioni/restore, rollback e monitoraggio
++  verificati
++- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
++- Consegna per revisione PM senza auto-promozione a DONE
++- Autorizzazione PM specifica per operazioni esterne, costi, credenziali e deployment; nessuna autorizzazione
++  attuale
++- PROD AWS secondo piano A12 e autorizzazione esplicita; nessuna deduzione di un TEST AWS obbligatorio
++references:
++- docs/ai-context/REQUIREMENTS_AND_GAPS.md
++- docs/ai-context/DECISIONS.md
++- docs/ai-context/ROADMAP.md
++- docs/ai-context/sources/documentation-readiness-assessment.md
++- docs/ai-context/ENVIRONMENTS.md
++- docs/ai-context/FAKE_SDI_PLAN.md
++- docs/ai-context/AUTONOMOUS_EXECUTION.md
++blocking_decisions:
++- C1
++- C7
++- C8
++- C9
++blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
++  di implementazione.
++owner_role: Sviluppatore con revisione PM
++authorization: null
++assignment: null
++review: null
++integration: null
++created_on: '2026-10-26'
++updated_on: '2026-10-26'
++history:
++- date: '2026-10-26'
++  actor: baseline-bootstrap
++  from: null
++  to: BLK
++  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

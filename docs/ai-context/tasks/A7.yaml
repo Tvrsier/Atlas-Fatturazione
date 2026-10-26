@@ -1,0 +1,47 @@
+schema_version: 1
+id: A7
+title: Configurazione PostgreSQL DEV su KatanaLab
+description: 'Preparare la configurazione DEV coerente con D-007: PostgreSQL KatanaLab via Tailscale 100.84.1.10
+  e credenziali nel .env locale non versionato. Prima chiarire endpoint completo, versione, TLS, ruolo,
+  percorso .env e isolamento; nessun accesso o segreto autorizzato ora.'
+status: TODO
+priority: P0
+classification:
+- A
+- C
+dependencies: []
+scope:
+  in:
+  - Runbook DEV e checklist dei parametri mancanti senza valori segreti
+  - Allineamento alle variabili Settings e al percorso .env già usato
+  - Futura verifica minima della connessione solo se esplicitamente inclusa nel RDY PM
+  out:
+  - Lettura/modifica .env o creazione credenziali in questa fase
+  - Provisioning PostgreSQL o modifica Tailscale
+  - Upgrade schema, reset o query sui dati di lavoro
+acceptance_criteria:
+- Runbook identifica host PM e distingue parametri confermati da porta/DB/versione/TLS/ruolo ancora mancanti
+- Percorso .env concordato con Settings, nessuna credenziale nei file versionati o log
+- Ambito di eventuale verifica live definito dal PM prima di RDY; nessuna connessione svolta per preparare
+  il task
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- backend/app/config/settings.py
+- backend/app/db/session.py
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore con PM e amministratore KatanaLab
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: TODO
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

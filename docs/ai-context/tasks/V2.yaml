@@ -1,0 +1,66 @@
+schema_version: 1
+id: V2
+title: Verticale end-to-end con SDI simulato
+description: 'Attività futura da analizzare o autorizzare: UI-creazione-snapshot-validazione-lavoro durevole-fake-esito
+  persistito-consultazione secondo V1. La creazione di questo file non autorizza la sua esecuzione.'
+status: BLK
+priority: P0
+classification:
+- A
+- B
+- C
+dependencies:
+- V1
+- A4
+- A7
+- A8
+- A10
+scope:
+  in:
+  - UI-creazione-snapshot-validazione-lavoro durevole-fake-esito persistito-consultazione secondo V1
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Implementazione prima di RDY del PM
+  - Scope commerciale non approvato
+  - SDI e AWS reali
+  - Certificazione di conformità fiscale o produzione
+  - DB dedicato al fake, UI del simulatore o replica SDI completa
+acceptance_criteria:
+- UI-creazione-snapshot-validazione-lavoro durevole-fake-esito persistito-consultazione secondo V1
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- PDF/XML dello stesso snapshot e schema ufficiale identificato
+- Messaggi/esiti duplicati e fuori ordine, retry limitati e riavvio coperti
+- Risposta persa gestita come incerta senza reinvio cieco o promessa exactly-once
+- Isolamento tenant e simulatore esplicito; test/build pertinenti osservati
+- Prima integrazione DEV su KatanaLab, test automatici senza servizi cloud reali a ogni esecuzione
+- Fake stateful leggero riusato da A10 come supporto, non milestone autonoma
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+blocking_decisions:
+- C1
+- C4
+- C5
+- C10
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

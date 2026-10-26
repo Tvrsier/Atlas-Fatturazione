@@ -1,0 +1,53 @@
+schema_version: 1
+id: A12
+title: Piano readiness e deployment PROD AWS
+description: Futuro piano di topologia serverless, pipeline e gate PROD AWS, separato dal TEST AWS eventuale.
+  Non crea risorse e non implica che V4 TEST debba precedere produzione.
+status: BLK
+priority: P1
+classification:
+- A
+- B
+- C
+dependencies:
+- C9
+- B5
+- B3
+scope:
+  in:
+  - Proposta PROD e qualificazione canale con vincoli verificati
+  - Piano IaC/IAM/segreti/monitoraggio/backup/restore e rollback
+  - Strategia di validazione che documenti limiti DEV e necessità eventuale di TEST
+  out:
+  - Accessi/provisioning AWS o credenziali
+  - Deployment o costi ricorrenti senza autorizzazione PM
+  - Rendere TEST AWS obbligatorio senza nuova decisione
+acceptance_criteria:
+- Obiettivi C9 e vincoli B3/B5 tradotti in proposta verificabile
+- Ambienti DEV/PROD/TEST coerenti con D-007/D-008
+- Gate live/qualificazione e prove restore previste senza certificazione implicita
+- Piano esaminato dal PM prima di implementazioni o rollout AWS
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/tasks/V4.yaml
+- docs/ai-context/tasks/V5.yaml
+- docs/ai-context/tasks/V6.yaml
+blocking_decisions:
+- C6
+- C9
+blocked_reason: Specifiche/dipendenze o decisioni mancanti; nessuna autorizzazione PM a implementare.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

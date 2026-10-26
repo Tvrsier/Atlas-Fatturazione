@@ -1,0 +1,65 @@
+schema_version: 1
+id: V6
+title: Gate finale e rilascio produzione
+description: 'Attività futura da analizzare o autorizzare: Scope accettato, fiscalità/privacy/conservazione,
+  test/build/migrazioni/restore, rollback e monitoraggio verificati. La creazione di questo file non autorizza
+  la sua esecuzione.'
+status: BLK
+priority: P0
+classification:
+- A
+- B
+- C
+dependencies:
+- V5
+- B1
+- B4
+- C7
+- C8
+- C9
+- A12
+scope:
+  in:
+  - Scope accettato, fiscalità/privacy/conservazione, test/build/migrazioni/restore, rollback e monitoraggio
+    verificati
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Implementazione prima di RDY del PM
+  - Scope commerciale non approvato
+acceptance_criteria:
+- Scope accettato, fiscalità/privacy/conservazione, test/build/migrazioni/restore, rollback e monitoraggio
+  verificati
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Autorizzazione PM specifica per operazioni esterne, costi, credenziali e deployment; nessuna autorizzazione
+  attuale
+- PROD AWS secondo piano A12 e autorizzazione esplicita; nessuna deduzione di un TEST AWS obbligatorio
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+blocking_decisions:
+- C1
+- C7
+- C8
+- C9
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

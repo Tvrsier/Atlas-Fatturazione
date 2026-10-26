@@ -1,0 +1,46 @@
+schema_version: 1
+id: C8
+title: Conservazione e responsabilità sui dati
+description: 'Attività futura da analizzare o autorizzare: Modello di servizio offerto/integrato/esterno,
+  export e cessazione approvati, questioni normative esplicite. La creazione di questo file non autorizza
+  la sua esecuzione.'
+status: TODO
+priority: P0
+classification:
+- C
+dependencies:
+- C1
+scope:
+  in:
+  - Modello di servizio offerto/integrato/esterno, export e cessazione approvati, questioni normative
+    esplicite
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Modifiche applicative, a modelli o database
+  - Provisioning AWS, invii reali o pubblicazione contratti legali
+acceptance_criteria:
+- Modello di servizio offerto/integrato/esterno, export e cessazione approvati, questioni normative esplicite
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Decisione C8 registrata con autore PM, data, fonte e ambito; il task non si autorizza da solo
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: PM con supporto tecnico/specialistico
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: TODO
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

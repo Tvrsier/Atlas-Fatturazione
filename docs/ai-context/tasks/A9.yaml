@@ -1,0 +1,49 @@
+schema_version: 1
+id: A9
+title: Progettare Fake SDI leggero per la verticale
+description: 'Definire un piccolo supporto stateful di testing riusando FakeSdiClient e validazione XML
+  esistenti: successo, scarto, timeout dopo ricezione e notifiche deterministiche. Non una replica SDI
+  o milestone indipendente.'
+status: TODO
+priority: P0
+classification:
+- A
+- C
+dependencies: []
+scope:
+  in:
+  - Specifica breve delle scelte F1-F6
+  - Contratto minimo di ingresso, stato/reset e notifiche
+  - Riuso e confini di packaging senza duplicazione fiscale
+  out:
+  - Implementazione server o nuovo database
+  - UI, SOAP/MTOM/mTLS completi o infrastruttura complessa
+  - Replica del catalogo SDI o dipendenze cloud per ogni test
+acceptance_criteria:
+- Scelte F1-F6 risolte o alternative/blocchi motivati, senza promuovere proposte a decisioni
+- Quattro scenari deterministici con input, risposta tecnica, stato ed eventuale notifica distinti
+- Stato conservato prima del timeout e strategia correlazione/reset definita
+- Riuso FakeSdiClient/validator, avvio e test automatici semplici documentati
+- Nessun DB dedicato/UI e scope subordinato a V1/V2
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- workers/app/common/soap/sdi_client.py
+- backend/app/modules/invoices/xml/validator.py
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: TODO
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

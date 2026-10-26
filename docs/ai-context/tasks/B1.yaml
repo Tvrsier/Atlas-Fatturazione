@@ -1,0 +1,46 @@
+schema_version: 1
+id: B1
+title: Regole fiscali del perimetro
+description: 'Attività futura da analizzare o autorizzare: Matrice fonti ufficiali-regole-casi-test con
+  versioni/date e revisione fiscale competente. La creazione di questo file non autorizza la sua esecuzione.'
+status: BLK
+priority: P0
+classification:
+- B
+dependencies:
+- C1
+scope:
+  in:
+  - Matrice fonti ufficiali-regole-casi-test con versioni/date e revisione fiscale competente
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Modifiche applicative, a modelli o database
+  - Provisioning AWS, invii reali o pubblicazione contratti legali
+acceptance_criteria:
+- Matrice fonti ufficiali-regole-casi-test con versioni/date e revisione fiscale competente
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+blocking_decisions:
+- C1
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

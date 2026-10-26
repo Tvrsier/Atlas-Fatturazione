@@ -1,0 +1,49 @@
+schema_version: 1
+id: B5
+title: Vincoli AWS della pipeline
+description: 'Attività futura da analizzare o autorizzare: Limiti ufficiali batch/payload/timeout/rete/retry/recovery
+  e dimensionamento rispetto agli obiettivi approvati. La creazione di questo file non autorizza la sua
+  esecuzione.'
+status: BLK
+priority: P1
+classification:
+- B
+dependencies:
+- C9
+scope:
+  in:
+  - Limiti ufficiali batch/payload/timeout/rete/retry/recovery e dimensionamento rispetto agli obiettivi
+    approvati
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Modifiche applicative, a modelli o database
+  - Provisioning AWS, invii reali o pubblicazione contratti legali
+acceptance_criteria:
+- Limiti ufficiali batch/payload/timeout/rete/retry/recovery e dimensionamento rispetto agli obiettivi
+  approvati
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- Fonti ufficiali con URL, versione/data, applicabilità e incertezze; nessuna norma inventata
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+blocking_decisions:
+- C9
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Responsabile della verifica ufficiale con consulente competente per norme fiscali/legali
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

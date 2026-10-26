@@ -1,0 +1,58 @@
+schema_version: 1
+id: A10
+title: Implementare supporto Fake SDI minimo per V2
+description: 'Futura implementazione minima del supporto di testing definito in A9/V1. Progetto e autorizzazione
+  mancanti: non implementare ora. Il fake può essere testato senza PostgreSQL dedicato e senza AWS.'
+status: BLK
+priority: P1
+classification:
+- A
+- B
+- C
+dependencies:
+- A9
+- V1
+- B2
+scope:
+  in:
+  - Riuso delle capacità esistenti secondo A9
+  - Ricezione/validazione XML, stato minimo e notifiche controllate
+  - Scenari successo/scarto/timeout dopo ricezione e fixture notifiche per V2
+  out:
+  - DB dedicato, UI o replica completa SDI
+  - Milestone autonoma, nuove infrastrutture generiche
+  - Servizi AWS reali o qualificazione SDI
+acceptance_criteria:
+- Avvio e reset semplici e riproducibili, nessun DB dedicato
+- Quattro scenari osservati nei test senza random o attese lunghe
+- Timeout avviene dopo registrazione del documento ricevuto
+- Validazione XML con schema identificato e limiti dichiarati
+- Notifiche correlabili e duplicabili/fuori ordine tramite fixture, senza broker aggiuntivo solo per il
+  fake
+- Nessun accesso reale SDI/AWS e nessuna promessa di conformità
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/tasks/A9.yaml
+- docs/ai-context/tasks/V1.yaml
+- docs/ai-context/tasks/V2.yaml
+blocking_decisions:
+- C1
+- C4
+- C10
+blocked_reason: Specifiche/dipendenze o decisioni mancanti; nessuna autorizzazione PM a implementare.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

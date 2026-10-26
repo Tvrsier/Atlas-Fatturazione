@@ -1,0 +1,52 @@
+schema_version: 1
+id: A8
+title: Verificare migrazioni esistenti su target DEV isolato
+description: Revisionare catena Alembic, operazioni e compatibilità con modelli; progettare e poi verificare
+  upgrade su target sacrificabile esplicitamente autorizzato. Stato DB, dati e target di prova sconosciuti;
+  non eseguire comandi DB ora.
+status: BLK
+priority: P0
+classification:
+- A
+- C
+dependencies:
+- A7
+scope:
+  in:
+  - Revisione statica upgrade/downgrade e dipendenze
+  - Piano prove su target DEV isolato con stato iniziale e dati da preservare
+  - Successiva verifica head/schema solo con autorizzazione PM specifica
+  out:
+  - Esecuzioni su DB di lavoro non sacrificabile o produzione
+  - Modifica di migrazioni applicate senza conferma PM
+  - Reset, cancellazioni o accessi DB in questa fase
+acceptance_criteria:
+- Grafo revisioni e operazioni distruttive distinti fra upgrade e downgrade
+- Limiti della generazione SQL offline valutati per revisioni con introspezione
+- Target isolato e stato iniziale confermati dal PM prima delle prove live
+- Esito upgrade e confronto modelli/schema osservati su target autorizzato, oppure blocco esplicito con
+  evidenze
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- backend/alembic.ini
+- backend/alembic_backups/env.py
+- backend/app/scripts/migrate.py
+- backend/alembic_backups/versions/0005_remove_invoice_client_snapshots.py
+- backend/alembic_backups/versions/0006_recreate_invoice_and_client_tables.py
+blocking_decisions: []
+blocked_reason: A7, stato DB e target di prova sacrificabile non confermati; accessi non autorizzati.
+owner_role: Sviluppatore con PM e amministratore KatanaLab
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

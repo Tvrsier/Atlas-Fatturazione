@@ -1,0 +1,64 @@
+schema_version: 1
+id: V1
+title: Contratti della prima verticale simulata
+description: 'Attività futura da analizzare o autorizzare: Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI,
+  transizioni e accettazione completa per V2. La creazione di questo file non autorizza la sua esecuzione.'
+status: BLK
+priority: P0
+classification:
+- A
+- B
+- C
+dependencies:
+- C1
+- C4
+- C5
+- C10
+- B2
+- A1
+- A3
+- A9
+scope:
+  in:
+  - Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI, transizioni e accettazione
+    completa per V2
+  out:
+  - Sviluppi o operazioni fuori dallo scope autorizzato
+  - Promozioni RDY/DONE da parte degli agenti
+  - Modifiche applicative, a modelli o database
+  - Provisioning AWS, invii reali o pubblicazione contratti legali
+acceptance_criteria:
+- Specifica end-to-end con scope/fixture, snapshot/trasmissione/esito/UI, transizioni e accettazione completa
+  per V2
+- Fonti, assunzioni e verifiche non eseguite distinte; nessuna approvazione dedotta dal codice
+- Consegna per revisione PM senza auto-promozione a DONE
+- DEV e integrazione KatanaLab; supporto fake minimo secondo A9, nessun TEST AWS obbligatorio
+- Scenari successo/scarto/timeout dopo ricezione/notifiche con scelte F1-F6 esplicite
+references:
+- docs/ai-context/REQUIREMENTS_AND_GAPS.md
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/sources/documentation-readiness-assessment.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/FAKE_SDI_PLAN.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+blocking_decisions:
+- C1
+- C4
+- C5
+- C10
+blocked_reason: Informazioni/decisioni o contratti delle dipendenze non ancora disponibili; nessuna autorizzazione
+  di implementazione.
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: BLK
+  reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.

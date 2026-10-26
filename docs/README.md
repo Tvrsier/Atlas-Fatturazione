@@ -1,6 +1,7 @@
 # Inventario documentazione e risorse
 
-Ultima verifica: 2026-07-13.
+Inventario originario: 2026-07-13. Raccordo del contesto aggiornato il 2026-10-26;
+le note storiche di pulizia non sono state nuovamente certificate.
 
 Questo indice definisce proprietà e autorevolezza dei materiali presenti nel workspace. La vicinanza al componente proprietario prevale sulla duplicazione tra repository.
 
@@ -20,8 +21,11 @@ Questo indice definisce proprietà e autorevolezza dei materiali presenti nel wo
 ### Workspace
 
 - `README.md`: mappa operativa del workspace.
-- `AGENTS.md`: istruzioni stabili.
-- `project-management/`: backlog e checkpoint locali ignorati da Git; non sono documentazione di prodotto.
+- `AGENTS.md`: ingresso minimale; [policy integrale preservata](ai-context/ENGINEERING_POLICY.md).
+- [Baseline AI](ai-context/README.md): stato verificato, decisioni, proposte, ignoti e fonti archiviate.
+- [Task YAML](ai-context/tasks/README.md) e [rapporti](ai-context/runs/README.md): backlog e prove delle esecuzioni, con autorizzazioni riservate al PM.
+- [Handoff generale](ai-context/SESSION_HANDOFF.md): riepilogo operativo a scrittore unico.
+- `project-management/`: riferimento storico a backlog locale ignorato; directory non recuperata nel checkout corrente.
 - `docs/security/network-and-client-state.md`: threat model e requisiti operativi di rete, sessione e documenti.
 
 ### Backend
@@ -34,7 +38,11 @@ Questo indice definisce proprietà e autorevolezza dei materiali presenti nel wo
 - `backend/resources/invoices/`: schemi e fixture runtime/test.
 - `backend/resources/SDIcoop/` e `backend/resources/accreditamentoSDI/`: materiale esterno di riferimento, non aggiornato automaticamente.
 
-La collocazione della documentazione SDI nel backend è **temporanea**. Questi materiali sono trasversali al prodotto e dovranno essere spostati in `docs/reference/sdi/` nella root quando il workspace sarà versionato in un repository Git privato. Fino ad allora restano nel backend per non perdere tracciabilità Git.
+La collocazione della documentazione SDI nel backend era indicata come temporanea.
+Il PM conferma l'architettura multirepo (frontend, backend, workers AWS Lambda); la root Git
+unica osservata localmente non la sostituisce. Il futuro riordino in `docs/reference/sdi/` resta una
+proposta da valutare con i consumer. Questa ricostruzione non sposta schemi o risorse runtime
+e non verifica l'hosting/visibilità del remote.
 
 ### Frontend
 
@@ -72,13 +80,18 @@ Le variabili `VITE_*` sono pubbliche per definizione: nessun segreto deve essere
 2. Le copie backend e frontend di `api-endpoints.md` e degli schemi JSON non sono identiche. Prima di considerarli contratti pubblici occorre validarli contro route, modelli e test correnti.
 3. Il materiale SDI/FatturaPA copiato nel repository non registra ancora URL sorgente, data di acquisizione, checksum ufficiale o procedura di aggiornamento.
 4. La pagina autenticata rimossa può essere ancora presente nella cronologia Git pubblica. Il passaggio a Forgejo risolverà il rischio soltanto se il nuovo repository non importerà la history contaminata e il repository pubblico verrà rimosso o reso inaccessibile; cambiare il solo remote non costituisce bonifica.
-5. Le vecchie astrazioni già in cancellazione nello staging di `shared-python` non fanno parte della nuova API; il package 0.1.x espone soltanto contratti cross-component intenzionali.
+5. La nota precedente sulle vecchie astrazioni in cancellazione nello staging di `shared-python`
+   descriveva uno stato storico e non il working tree corrente; verificare API e Git prima dell'uso.
 
-## Decisione differita: repository del workspace
+## Nota storica: repository del workspace
 
-Il Product Owner prevede di creare un repository Git privato per l'intera root `Atlas-Fatturazione`, probabilmente ospitato su Forgejo nella futura home lab. L'operazione è differita di alcune settimane, dopo la preparazione della nuova infrastruttura.
+L'inventario originario riportava l'intenzione di creare una root privata, probabilmente su
+Forgejo nella futura home lab. Nel checkout è presente una root Git, con un commit del 2026-07-14
+intitolato "Import application components into workspace monorepo". Quel titolo non è una decisione
+architetturale: il PM conferma il progetto multirepo. Hosting, visibilità, registry, disposizione
+effettiva degli altri repository e disponibilità della home lab non sono verificati.
 
-Quando il repository della root sarà disponibile:
+La seguente sequenza resta un piano storico da riesaminare, non un'autorizzazione operativa:
 
 1. spostare la documentazione trasversale da `backend/resources/SDIcoop/` e `backend/resources/accreditamentoSDI/` a `docs/reference/sdi/`;
 2. lasciare nel backend soltanto schemi e fixture effettivamente consumati da codice o test;

@@ -1,0 +1,48 @@
+schema_version: 1
+id: A11
+title: Definire ammissione job notturni e riserva quota
+description: Raccogliere requisiti tecnici per il futuro obiettivo 00:00-08:00 Europe/Rome, fino a due
+  job leggeri e uno pesante, revisione umana e 40% di quota settimanale riservata. Scheduler e quota control
+  non implementati; nessun avvio ora.
+status: TODO
+priority: P2
+classification:
+- A
+- C
+dependencies: []
+scope:
+  in:
+  - Definizione leggero/pesante e consumo stimato
+  - Fonte quota e reset settimanale da verificare senza assumere API disponibili
+  - Proposta su ammissione, concorrenza, sforamento 08:00 e coordinamento
+  out:
+  - Creazione automazioni o scheduler
+  - Esecuzione job, lettura quota account o cambio limiti
+  - Auto-promozione RDY/DONE o merge senza PM
+acceptance_criteria:
+- Metriche job e fonte affidabile della quota definite o blocchi espliciti
+- Piano tutela 40% residuo considerando altri consumi e incertezza, non quota notturna fissa
+- Semantica 08:00/DST/riavvii e parallelismo da approvare esplicita
+- RDY solo PM, revisione umana e handoff singolo scrittore preservati
+- Nessun requisito implicito di scheduler per V1/V2
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/ROADMAP.md
+- docs/ai-context/AUTONOMOUS_EXECUTION.md
+- docs/ai-context/tasks/README.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore con revisione PM
+authorization: null
+assignment: null
+review: null
+integration: null
+created_on: '2026-10-26'
+updated_on: '2026-10-26'
+history:
+- date: '2026-10-26'
+  actor: baseline-bootstrap
+  from: null
+  to: TODO
+  reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.

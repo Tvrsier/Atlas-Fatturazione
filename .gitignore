@@ -4,3 +4,9 @@
 
 # Stato locale degli strumenti.
 /.agents/
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+.idea_modules/
