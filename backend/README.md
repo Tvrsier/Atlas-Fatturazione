@@ -2,13 +2,25 @@
 
 API FastAPI autorevole per autenticazione, tenancy, persistenza, fatturazione, IVA e generazione dei documenti PDF/XML.
 
+## Workspace WSL
+
+Percorso corrente: `/home/tvrsier/projects/Atlas-Fatturazione/backend` su FrostForge,
+WSL2 Ubuntu 26.04 LTS. Eseguire gli esempi Bash da questa directory; nessun fallback alla
+precedente copia Windows. [Workspace autorevole](../README.md).
+
+Python backend in `/home/tvrsier/projects/Atlas-Fatturazione/backend/.venv`, gestito con `uv`;
+interprete PyCharm tramite WSL. `backend/.env` è stato trasferito localmente secondo il PM:
+non leggerlo, stamparlo, modificarlo o versionarlo senza autorizzazione PM esplicita.
+PostgreSQL DEV rimane su KatanaLab: [parametri e limiti](../docs/ai-context/ENVIRONMENTS.md).
+I comandi sotto sono istruzioni operative, non eseguite nell'aggiornamento documentale WSL.
+
 ## Requisiti e installazione
 
 - Python conforme a `.python-version` e `pyproject.toml`.
 - `uv` per ambiente, dipendenze e lockfile.
 - Servizi esterni e variabili ambiente configurati localmente senza versionare segreti.
 
-```powershell
+```bash
 uv sync
 uv run python launcher.py --reload
 ```
@@ -25,7 +37,7 @@ uv run python launcher.py --reload
 
 ## Verifica
 
-```powershell
+```bash
 uv lock --check
 uv run pytest
 uv run ruff check .

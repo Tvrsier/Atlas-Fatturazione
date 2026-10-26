@@ -11,9 +11,15 @@ Codice Python per elaborazioni asincrone, attualmente focalizzato sulla trasmiss
 
 Il progetto usa Python 3.12 come baseline comune e `uv.lock` come fonte riproducibile delle dipendenze. Il wheel mantiene temporaneamente il namespace applicativo `app`, coerente con l'entrypoint Lambda corrente.
 
+## Workspace WSL
+
+Percorso corrente: `/home/tvrsier/projects/Atlas-Fatturazione/workers` su FrostForge,
+WSL2 Ubuntu 26.04 LTS. Eseguire gli esempi Bash da questa directory; nessun fallback alla
+precedente copia Windows. [Workspace autorevole](../README.md).
+
 ## Installazione
 
-```powershell
+```bash
 uv sync --locked --all-groups
 ```
 
@@ -23,7 +29,7 @@ Le dipendenze runtime sono dichiarate in `[project.dependencies]`; mypy, pytest,
 
 ## Verifica e build
 
-```powershell
+```bash
 uv lock --check
 uv run ruff check .
 uv run ruff format --check .

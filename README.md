@@ -30,6 +30,17 @@ checkout recuperato. Le sue decisioni non vengono ricostruite per supposizione.
 
 I modelli Pydantic, le route FastAPI, i modelli SQLAlchemy e le migration sono la fonte autorevole del comportamento backend. I documenti descrittivi non sostituiscono il codice e i test verificati.
 
+## Workspace di sviluppo autorevole
+
+FrostForge, WSL2 Ubuntu 26.04 LTS, progetto gestito con `uv` e aperto in PyCharm tramite WSL.
+Repository: `/home/tvrsier/projects/Atlas-Fatturazione`.
+Backend: `/home/tvrsier/projects/Atlas-Fatturazione/backend`.
+Ambiente Python backend: `/home/tvrsier/projects/Atlas-Fatturazione/backend/.venv`.
+Non usare la precedente copia Windows per modifiche, comandi, verifiche o fallback.
+`backend/.env` è locale: nessuna lettura, stampa, modifica o versionamento senza autorizzazione PM
+esplicita. [Ambienti e parametri DEV](docs/ai-context/ENVIRONMENTS.md).
+Gli esempi correnti usano Bash in WSL; i rapporti Windows restano solo evidenze storiche.
+
 ## Avvio rapido
 
 Ogni componente usa il proprio toolchain. Consultare il relativo README prima di installare dipendenze o avviare servizi. Non usare dati, credenziali o identificativi di produzione negli ambienti locali.

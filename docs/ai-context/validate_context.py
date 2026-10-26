@@ -25,6 +25,8 @@ FIELDS = {
     "created_on", "updated_on", "history",
 }
 
+OPTIONAL_FIELDS = {"complexity"}
+
 
 def normalize(raw: object) -> Value:
     # Genuine untyped YAML boundary: reject unsupported shapes/tags before internal use.
@@ -82,8 +84,10 @@ def check_tasks(initial: bool) -> dict[str, dict[str, Value]]:
 
         unique_keys(tree)
         task = normalize(yaml.safe_load(path.read_text(encoding="utf-8")))
-        if not isinstance(task, dict) or set(task) != FIELDS:
+        if not isinstance(task, dict) or not FIELDS <= set(task) or set(task) - FIELDS - OPTIONAL_FIELDS:
             raise ValueError(f"{path.name}: unexpected/missing fields")
+        if "complexity" in task and task["complexity"] not in {"LIGHT", "HEAVY"}:
+            raise ValueError(f"{path.name}: invalid complexity")
         ident = task["id"]
         if not isinstance(ident, str) or not re.fullmatch(r"[ABCV][1-9][0-9]*", ident):
             raise ValueError(f"{path.name}: invalid ID")

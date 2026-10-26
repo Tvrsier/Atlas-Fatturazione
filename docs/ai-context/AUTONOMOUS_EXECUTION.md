@@ -11,7 +11,7 @@ agenti soltanto RDY→JOB e JOB→REV/BLK; revisione umana obbligatoria prima de
 - Preservare il 40% della quota settimanale.
 - Nessuna auto-approvazione di requisiti, merge o DONE.
 - Scheduler e controllo automatico della quota **non implementati**. Nessuna automazione
-  creata, agenti avviati o task resi RDY da questo aggiornamento.
+  creata o agenti avviati in questa sessione. I task RDY del piano D-015 sono autorizzazioni PM, non prova di schedulazione attiva.
 
 Il limite di tre job non implica tre esecuzioni simultanee: sequenza/concorrenza restano da
 progettare, compatibilmente con scope, quota e handoff a scrittore unico. La riserva del 40%
@@ -30,3 +30,11 @@ non equivale a una quota notturna fissa: contano consumo settimanale già avvenu
 Il task [A11](tasks/A11.yaml), TODO/P2, raccoglie queste decisioni e propone un piano futuro.
 Non blocca PostgreSQL DEV, il progetto del fake o la prima verticale. Non autorizza a installare
 uno scheduler, modificare limiti dell'account o consumare quota con job di sviluppo.
+
+## Piano corrente — D-015
+
+Per la notte 26–27 ottobre 2026, finestra **27 ottobre 00:00–08:00 Europe/Rome**:
+LIGHT 1 A7 (consolidamento documentale DEV), HEAVY A8 (baseline isolata), LIGHT 2 A9
+(progettazione Fake SDI). Tutti RDY, nessuno acquisito. Dettagli e limiti nella
+[roadmap](ROADMAP.md) e nei rispettivi YAML. Nessun parallelismo o scheduler creato dal piano.
+La quota non è stata misurata; il vincolo di riserva 40% resta da verificare prima degli avvii.

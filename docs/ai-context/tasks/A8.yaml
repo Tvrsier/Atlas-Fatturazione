@@ -1,31 +1,59 @@
 schema_version: 1
 id: A8
-title: Verificare migrazioni esistenti su target DEV isolato
-description: Revisionare catena Alembic, operazioni e compatibilità con modelli; progettare e poi verificare
-  upgrade su target sacrificabile esplicitamente autorizzato. Stato DB, dati e target di prova sconosciuti;
-  non eseguire comandi DB ora.
-status: BLK
+title: Ricostruire e validare baseline Alembic iniziale
+description: Costruire una nuova revisione iniziale Alembic down_revision = None, indipendente dalle 14
+  revisioni storiche e capace di creare l’intero schema applicativo su PostgreSQL 18 vuoto. Confrontare
+  modelli SQLAlchemy, migrazioni storiche e oggetti SQL non espressi nei metadata. Conservare le 14 revisioni
+  come archivio non attivo. Preparazione e validazione isolate autorizzate dal PM per la prossima esecuzione
+  notturna, non per questa sessione e mai su atlas_dev.
+status: RDY
 priority: P0
 classification:
 - A
 - C
-dependencies:
-- A7
+dependencies: []
 scope:
   in:
-  - Revisione statica upgrade/downgrade e dipendenze
-  - Piano prove su target DEV isolato con stato iniziale e dati da preservare
-  - Successiva verifica head/schema solo con autorizzazione PM specifica
+  - Inventario e confronto tracciabile fra modelli SQLAlchemy, 14 revisioni storiche, strutture SQL fuori
+    metadata e nuova baseline
+  - Nuova catena iniziale attiva con una revisione down_revision = None; archiviazione storica fuori dalla
+    catena attiva senza eliminazioni definitive
+  - Enum PostgreSQL, estensioni, indici anche parziali/espressioni, vincoli, foreign key, default e oggetti
+    SQL personalizzati eventualmente presenti
+  - Validazione su database temporaneo vuoto, isolato, sicuro e autorizzato; eventuale predisposizione
+    solo senza nuove autorizzazioni, segreti o impatti su DEV/PROD
+  - Test applicativi pertinenti, configurati per non contattare atlas_dev o produzione
+  - Rapporto con differenze, anomalie, limitazioni del confronto, comandi/esiti reali e eventuale blocco
+    live
   out:
-  - Esecuzioni su DB di lavoro non sacrificabile o produzione
-  - Modifica di migrazioni applicate senza conferma PM
-  - Reset, cancellazioni o accessi DB in questa fase
+  - Qualsiasi migrazione, modifica o accesso al database atlas_dev, anche se attualmente vuoto
+  - Qualunque accesso alla produzione AWS e operazione infrastrutturale non già autorizzata
+  - Modifiche dei modelli di dominio per adattarli artificialmente alla migrazione
+  - Eliminazione definitiva delle 14 revisioni storiche o uso di esse come catena attiva della nuova baseline
+  - Commit e push automatici; impostazione DONE da parte dell’agente
+  - Lettura, stampa, modifica o versionamento di backend/.env senza autorizzazione PM esplicita
+  - Esecuzione di A8 nella sessione di pianificazione corrente o creazione di uno scheduler
 acceptance_criteria:
-- Grafo revisioni e operazioni distruttive distinti fra upgrade e downgrade
-- Limiti della generazione SQL offline valutati per revisioni con introspezione
-- Target isolato e stato iniziale confermati dal PM prima delle prove live
-- Esito upgrade e confronto modelli/schema osservati su target autorizzato, oppure blocco esplicito con
-  evidenze
+- Nuova revisione iniziale down_revision = None indipendente dalla storia 0001-0014 e capace di creare
+  l’intero schema applicativo su PostgreSQL 18 vuoto
+- 14 revisioni storiche integralmente conservate in archivio non attivo; scoperta Alembic limitata alla
+  nuova catena, senza heads storici attivi
+- 'Matrice di confronto modelli/storia/SQL fuori metadata/baseline: ogni differenza, anomalia e limite
+  documentati senza forzare i modelli di dominio'
+- Enum PostgreSQL, estensioni, indici, vincoli, foreign key, default e oggetti SQL personalizzati verificati
+  o assenza esplicitamente documentata
+- Prima del live, identificare univocamente target temporaneo autorizzato e isolamento, escludere atlas_dev/PROD
+  e confermare disponibilità senza nuove autorizzazioni o segreti
+- Quando disponibile in sicurezza, eseguire upgrade da vuoto sul target temporaneo PostgreSQL 18 e confrontare
+  lo schema risultante con i requisiti rilevati
+- Eseguire test applicativi pertinenti sul solo contesto isolato; riportare risultati, copertura e verifiche
+  non eseguibili
+- Se un target temporaneo sicuro richiede nuove autorizzazioni, completare analisi/generazione statica,
+  non accedere a DEV e terminare JOB→BLK con richiesta specifica; nessuna validazione live dichiarata
+  per supposizione
+- JOB→REV soltanto al completamento dell’esecuzione e delle verifiche pertinenti; eventuali limiti non
+  bloccanti espliciti. DONE e integrazione finale riservati al PM
+- Nessuna esecuzione attuale, applicazione DEV, accesso PROD, cancellazione storica, commit o push automatico
 references:
 - docs/ai-context/DECISIONS.md
 - docs/ai-context/ENVIRONMENTS.md
@@ -36,9 +64,34 @@ references:
 - backend/alembic_backups/versions/0005_remove_invoice_client_snapshots.py
 - backend/alembic_backups/versions/0006_recreate_invoice_and_client_tables.py
 blocking_decisions: []
-blocked_reason: A7, stato DB e target di prova sacrificabile non confermati; accessi non autorizzati.
+blocked_reason: null
 owner_role: Sviluppatore con PM e amministratore KatanaLab
-authorization: null
+authorization:
+  by: PM
+  date: '2026-10-26'
+  source: 'Messaggio PM del 2026-10-26: nuova baseline Alembic indipendente, autorizzazione isolata e
+    RDY notturno; registrato in DECISIONS.md D-014.'
+  scope: Preparazione della nuova baseline e validazione su database temporaneo isolato/autorizzato; non
+    applicazione a DEV.
+  dependency_resolution: 'Rimossa A7 come gate per A8: evidenze PM sufficienti per pianificare baseline
+    indipendente su target temporaneo. Residui runbook/TLS/permessi DEV di A7 non impediscono analisi/generazione
+    isolata. A7 non è DONE; D-015 lo autorizza separatamente al solo consolidamento documentale, senza
+    reintrodurre dipendenze.'
+  scheduling:
+    eligibility: Notte 26-27 ottobre 2026, finestra del 27 ottobre 00:00-08:00 Europe/Rome
+    timezone: Europe/Rome
+    window_start: 00:00
+    window_end: 08:00
+    slot: HEAVY
+    auto_start: false
+    human_review_required: true
+    weekly_quota_reserve_percent: 40
+    date: '2026-10-27'
+    source: 'Messaggio PM del 2026-10-26: LIGHT 1 A7, HEAVY A8, LIGHT 2 A9 per questa notte; registrato
+      in DECISIONS.md D-015.'
+  live_validation_gate: Nessun accesso atlas_dev/PROD o uso implicito backend/.env. Se il target temporaneo
+    non è predisponibile in sicurezza senza nuovi permessi, stop live e JOB→BLK dopo consegna statica.
+  current_session: Solo backlog e pianificazione; non avviare A8, Alembic, test o DB.
 assignment: null
 review: null
 integration: null
@@ -50,3 +103,11 @@ history:
   from: null
   to: BLK
   reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+- date: '2026-10-26'
+  actor: PM
+  from: BLK
+  to: RDY
+  reason: 'Messaggio PM del 2026-10-26: nuova baseline Alembic indipendente, autorizzazione isolata e
+    RDY notturno; registrato in DECISIONS.md D-014. A7 non più dipendenza bloccante; restano gate di sicurezza
+    della validazione live e divieto di esecuzione immediata.'
+complexity: HEAVY

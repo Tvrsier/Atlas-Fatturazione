@@ -1,13 +1,22 @@
 # Ambienti Atlas — decisioni e verifiche residue
 
-Fonte: D-007/D-008/D-011 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
+Fonte: D-007/D-008/D-011 precisate da D-012/D-013 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
 Architettura multirepo FE/BE/workers Lambda invariata. Questo documento non configura alcun servizio.
 
 | Ambiente | Decisione approvata | Stato verificato |
 | --- | --- | --- |
-| DEV / integrazione | KatanaLab; PostgreSQL via Tailscale a `100.84.1.10` | Host comunicato dal PM; nessuna connessione, verifica rete, versione o stato DB effettuata |
+| DEV / integrazione | PostgreSQL 18.4 KatanaLab, Tailscale `100.84.1.10:5432`, DB `atlas_dev`, ruolo `atlas_dev_user` | Parametri PM, nessuna connessione o verifica live di versione/ruolo/stato DB |
 | PROD | AWS, coerente con direzione serverless già approvata | Nessuna risorsa ispezionata o creata; topologia, dimensionamento e deployment restano da progettare |
 | TEST separato AWS | Da considerare in futuro per dataset consolidati o integrazioni non riproducibili adeguatamente in DEV | Non implementato, non autorizzato e non prerequisito della prima verticale |
+
+## Workspace di sviluppo corrente
+
+FrostForge WSL2 Ubuntu 26.04 LTS, PyCharm WSL e progetto gestito con `uv`.
+Repository: `/home/tvrsier/projects/Atlas-Fatturazione`.
+Backend: `/home/tvrsier/projects/Atlas-Fatturazione/backend`.
+Virtualenv: `/home/tvrsier/projects/Atlas-Fatturazione/backend/.venv`.
+Percorso reale/root Git e presenza del virtualenv verificati; applicazione non avviata.
+Non ripiegare sulla vecchia copia Windows: se WSL non è accessibile, fermarsi e segnalarlo.
 
 KatanaLab è il riferimento DEV/integrazione. Non è stabilito da questo messaggio dove debba
 girare ogni processo FE/BE/worker: modalità di avvio e collegamento saranno documentate in A7/A9.
@@ -17,15 +26,17 @@ Non è stata scelta una suite di emulatori cloud o un'infrastruttura aggiuntiva.
 
 ## Configurazione e segreti
 
-- Credenziali fornite dal PM nel `.env` locale del progetto, mai versionate, copiate nei rapporti
-  o stampate. Non crearle né modificarle in questa fase; non leggere il `.env` per questo aggiornamento.
+- Il PM conferma il trasferimento locale di `backend/.env`. Non leggerlo, stamparlo, modificarlo
+  o versionarlo senza autorizzazione PM esplicita, anche tramite comandi che lo caricherebbero
+  implicitamente. Non creare credenziali né copiarle in documenti o rapporti.
 - Il codice attuale usa `POSTGRES_CONNECTION_STRING` e carica `backend/.env` tramite
   [Settings](../../backend/app/config/settings.py), righe 15–25. Il percorso operativo del `.env`
-  va esplicitato in A7 senza introdurre automaticamente una seconda copia o spostare segreti.
+  è ora confermato dal PM come `backend/.env`; A7 non deve introdurre copie o spostare segreti.
 - [env Alembic](../../backend/alembic_backups/env.py) prende la URL da Settings. I valori di esempio
   in `alembic.ini` non determinano il database DEV scelto dal PM e non vanno usati per inferire credenziali.
-- Porta, nome DB, versione PostgreSQL, ruoli/permessi, opzioni TLS e isolamento dei dati di test
-  non sono noti. Tailscale non decide da solo le opzioni TLS del driver.
+- Porta `5432`, DB `atlas_dev`, versione `18.4` e ruolo `atlas_dev_user` sono dichiarati dal PM.
+  Restano da verificare permessi effettivi, TLS, raggiungibilità e isolamento dei dati di test.
+  Tailscale non decide da solo le opzioni TLS del driver.
 
 ## Primi task e gate operativi
 
@@ -60,7 +71,7 @@ che ogni upgrade sia sicuro/eseguibile. Nessun comando Alembic è stato eseguito
 
 | Informazione | Responsabile proposto | Attività bloccata |
 | --- | --- | --- |
-| Endpoint completo senza segreti, DB, versione, TLS, ruoli, raggiungibilità Tailscale | PM/amministratore KatanaLab + sviluppatore | Configurazione e connessione A7 |
+| TLS, permessi effettivi e raggiungibilità Tailscale; endpoint/DB/versione/ruolo già forniti dal PM | PM/amministratore KatanaLab + sviluppatore | Configurazione e connessione A7 |
 | Stato revisioni applicate, dati da preservare e target sacrificabile per prove | PM/amministratore + sviluppatore | Verifica live A8 |
 | Topologia PROD, rete/certificati SDI, volumi/costi/RPO/RTO | PM + tecnico, C6/C9 | Piano PROD A12 e implementazioni successive |
 | Criterio concreto per introdurre AWS TEST | PM dopo limite DEV documentato | V4, differito |

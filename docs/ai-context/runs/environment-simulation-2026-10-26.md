@@ -1,5 +1,9 @@
 # Rapporto — Ambienti DEV/PROD e simulazione SDI leggera
 
+> Rapporto storico precedente alla migrazione WSL (D-012). I percorsi e comandi Windows sotto
+> documentano quell'esecuzione, non vanno usati oggi o come fallback. Istruzioni correnti:
+> [ENVIRONMENTS](../ENVIRONMENTS.md) e [indice AI](../README.md).
+
 - Task ID: CONTEXT-ENV-SIMULATION (incarico documentale corrente, non claim di un task futuro).
 - Run ID: environment-simulation-2026-10-26.
 - Agente/coordinatore: agente principale della chat Atlas, nessun subagente avviato.

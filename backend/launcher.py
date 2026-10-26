@@ -37,6 +37,7 @@ def main():
         host=host,
         port=port,
         reload=args.reload,
+        reload_dirs=["app"] if args.reload else None,
         log_level=log_level,
         log_config=None,
     )

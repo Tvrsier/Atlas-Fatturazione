@@ -1,5 +1,9 @@
 # Rapporto — Ricostruzione del contesto Atlas
 
+> Rapporto storico precedente alla migrazione WSL (D-012). I percorsi e comandi Windows sotto
+> documentano quell'esecuzione, non vanno usati oggi o come fallback. Istruzioni correnti:
+> [ENVIRONMENTS](../ENVIRONMENTS.md) e [indice AI](../README.md).
+
 - Task ID: CONTEXT-RECOVERY (incarico corrente autorizzato in chat, non task del backlog iniziale).
 - Run ID: context-recovery-2026-10-26.
 - Agente/coordinatore: agente principale della chat corrente; nessun subagente avviato.

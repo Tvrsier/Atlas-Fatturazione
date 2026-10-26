@@ -1,6 +1,9 @@
 # Stato corrente verificato
 
-Data: 2026-10-26. Base: `f5ca4af8778186869d052766b6f542143e9efc30`.
+Baseline originaria: 2026-10-26, `f5ca4af8778186869d052766b6f542143e9efc30`.
+Workspace WSL verificato il 2026-10-26, HEAD `f169e13f25117da08bcd9a07a2fd328bb8698c5d`,
+branch `main`, working tree inizialmente pulito. L'analisi applicativa sotto resta quella
+precedente: non rieseguiti test applicativi né verificato lo stato delle migrazioni.
 Metodo: lettura, ricerca riferimenti, inventario e Git; non collaudo applicativo.
 Le analisi originali sono [archiviate](sources/architecture-assessment.md); gli entrypoint
 principali sono stati ricontrollati nella ricostruzione.
@@ -9,6 +12,18 @@ Architettura confermata dal PM: **multirepo**, con frontend, backend e workers A
 ([D-006](DECISIONS.md)). Nel checkout esaminato i comandi Git restituiscono una root unica:
 osservazione locale da non confondere con la decisione sull'organizzazione del progetto.
 La disposizione dei repository nell'installazione precedente non è stata recuperata.
+
+## Migrazione del workspace verificata
+
+- Workspace/root Git: `/home/tvrsier/projects/Atlas-Fatturazione`.
+- Backend: `/home/tvrsier/projects/Atlas-Fatturazione/backend`.
+- Virtualenv e file interprete presenti: `backend/.venv/bin/python`; nessun sync/install.
+- Sistema osservato: Ubuntu 26.04 LTS in WSL2. Host FrostForge e PyCharm WSL dichiarati dal PM;
+  progetto gestito con `uv`. Non usare la vecchia copia Windows per comandi o fallback.
+- PostgreSQL DEV 18.4 su KatanaLab, `100.84.1.10:5432`, DB `atlas_dev`, ruolo `atlas_dev_user`:
+  dati forniti dal PM, non verificati con connessione. [Ambienti](ENVIRONMENTS.md).
+- `backend/.env` trasferito secondo il PM; nessuna lettura, stampa, modifica o versionamento.
+  Necessaria autorizzazione esplicita anche per accesso tramite caricamento applicativo.
 
 ## Direzione approvata successiva alla baseline — non implementazione
 

@@ -4,7 +4,7 @@ title: Progettare Fake SDI leggero per la verticale
 description: 'Definire un piccolo supporto stateful di testing riusando FakeSdiClient e validazione XML
   esistenti: successo, scarto, timeout dopo ricezione e notifiche deterministiche. Non una replica SDI
   o milestone indipendente.'
-status: TODO
+status: RDY
 priority: P0
 classification:
 - A
@@ -35,7 +35,23 @@ references:
 blocking_decisions: []
 blocked_reason: null
 owner_role: Sviluppatore con revisione PM
-authorization: null
+authorization:
+  by: PM
+  date: '2026-10-26'
+  source: 'Messaggio PM del 2026-10-26: LIGHT 1 A7, HEAVY A8, LIGHT 2 A9 per questa notte; registrato
+    in DECISIONS.md D-015.'
+  scope: Solo progettazione Fake SDI leggero e alternative F1-F6 con raccomandazioni; nessuna implementazione
+    o approvazione implicita delle scelte tecniche.
+  scheduling:
+    date: '2026-10-27'
+    timezone: Europe/Rome
+    window_start: 00:00
+    window_end: 08:00
+    slot: LIGHT 2
+    auto_start: false
+    human_review_required: true
+    weekly_quota_reserve_percent: 40
+  current_session: Solo pianificazione; nessun claim o esecuzione ora.
 assignment: null
 review: null
 integration: null
@@ -47,3 +63,11 @@ history:
   from: null
   to: TODO
   reason: Task pianificato su richiesta PM; soltanto documentazione autorizzata, nessun claim o RDY.
+- date: '2026-10-26'
+  actor: PM
+  from: TODO
+  to: RDY
+  reason: 'Messaggio PM del 2026-10-26: LIGHT 1 A7, HEAVY A8, LIGHT 2 A9 per questa notte; registrato
+    in DECISIONS.md D-015. Autorizzato soltanto il perimetro documentale/progettuale esistente; nessun
+    DONE implicito.'
+complexity: LIGHT

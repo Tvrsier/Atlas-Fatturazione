@@ -3,7 +3,7 @@
 Fonte: messaggio PM di approvazione della ricostruzione, registrato come D-003 in
 [DECISIONS.md](../DECISIONS.md). Un file YAML per attività, con ID stabile e schema versione 1.
 I task iniziali sono tutti TODO o BLK: non c'è alcuna autorizzazione di sviluppo autonoma.
-L'aggiornamento D-007–D-011 aggiunge A7–A12 e mantiene gli stessi stati e limiti.
+L'aggiornamento D-007–D-011 ha aggiunto A7–A12. D-014 autorizza A8; D-015 pianifica la notte 26–27 ottobre 2026 con A7 LIGHT 1, A8 HEAVY, A9 LIGHT 2, tutti RDY. Gli altri task restano invariati.
 
 ## Stati e transizioni
 
@@ -31,10 +31,12 @@ non possono crearne una per inferenza. Tutti i task iniziali hanno `authorizatio
 `schema_version`, `id`, `title`, `description`, `status`, `priority`, `classification`,
 `dependencies`, `scope` (in/out), `acceptance_criteria`, `references`, `blocking_decisions`,
 `blocked_reason`, `owner_role`, `authorization`, `assignment`, `review`, `integration`,
-`created_on`, `updated_on`, `history`.
+`created_on`, `updated_on`, `history`. Metadato opzionale: `complexity` (`LIGHT` oppure `HEAVY`); assente significa non classificato, non LIGHT implicito.
 
 - `classification`: lista A/B/C; le V aggregano classi diverse senza cambiare i significati.
-- `priority`: P0 blocco strutturale/produzione, P1 consolidamento, P2 secondario; è proposta.
+- `priority`: P0 blocco strutturale/produzione, P1 consolidamento, P2 secondario; è proposta salvo disposizione PM.
+- `complexity`: complessità operativa per selezione dei job, distinta da priorità e classe A/B/C. A8 è HEAVY e A7/A9 LIGHT per atto PM D-014/D-015; nessuna riclassificazione automatica degli altri task.
+- `authorization.scheduling`: intento di pianificazione PM (finestra, timezone, slot, riserva quota, revisione); non prova uno scheduler attivo né autorizza avvio immediato.
 - `dependencies`: ID di altri task, senza cicli; non prova ordine/autorizzazione di esecuzione.
 - `references`: percorsi relativi alla root Git; riferimenti conversazionali tramite DECISIONS.
 - `blocking_decisions`: ID C ancora aperti; non implica che il task di discussione C sia approvato.
@@ -73,6 +75,6 @@ Non esistono scheduler o controllo quota automatico implementati. Nessuna parten
 arrivo della finestra, nessuna quota stimata assunta come reale, nessun nuovo permesso sui task.
 
 Primi candidati da discutere col PM: A7 PostgreSQL DEV, A8 migrazioni, A9 progetto fake,
-V1 contratti verticale, A10 supporto fake minimo e V2 integrazione. Tutti TODO/BLK.
+V1 contratti verticale, A10 supporto fake minimo e V2 integrazione. A7/A8/A9 sono RDY per D-015; gli altri restano TODO/BLK. Non eseguire la vecchia catena su atlas_dev.
 V4 AWS TEST è differito e non condizione obbligatoria della verticale; A11 futuro scheduler
 non deve assorbire lo scope della prima verticale.

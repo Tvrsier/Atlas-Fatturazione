@@ -2,12 +2,18 @@
 
 Applicazione React/TypeScript basata su Vite per i flussi utente di Atlas Fatturazione. Il backend resta autorevole per autorizzazione, tenancy e calcoli fiscali.
 
+## Workspace WSL
+
+Percorso corrente: `/home/tvrsier/projects/Atlas-Fatturazione/frontend` su FrostForge,
+WSL2 Ubuntu 26.04 LTS. Eseguire gli esempi Bash da questa directory; nessun fallback alla
+precedente copia Windows. [Workspace autorevole](../README.md).
+
 ## Requisiti e installazione
 
 - Node.js compatibile con le dipendenze del progetto.
 - npm e `package-lock.json` come flusso di installazione riproducibile.
 
-```powershell
+```bash
 npm ci
 npm run dev
 ```
@@ -22,7 +28,7 @@ L'autenticazione è Bearer-only. Il token è conservato in `sessionStorage` per 
 
 ## Verifica
 
-```powershell
+```bash
 npm run lint
 npm run test
 npm run build
@@ -30,10 +36,9 @@ npm run build
 
 `npm run test` esegue soltanto test deterministici e indipendenti dai servizi. I test HTTP reali sono separati:
 
-```powershell
+```bash
 # In backend/, con configurazione locale valida
-$env:SCOPE = "dev"
-uv run python launcher.py --host 127.0.0.1 --port 22000 --overwrite-env
+SCOPE=dev uv run python launcher.py --host 127.0.0.1 --port 22000 --overwrite-env
 
 # In frontend/
 npm run test:integration

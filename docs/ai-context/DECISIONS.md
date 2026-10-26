@@ -19,6 +19,11 @@ inventato uno. Le analisi dell'assistente sono fonti secondarie.
 | D-009 | Simulazione dei comportamenti AWS rilevanti in DEV, con Fake SDI Server stateful estremamente leggero a supporto della verticale | Messaggio PM e precisazione finale: ricevere/validare XML, stato trasmissioni e notifiche simulate; riusare FakeSdiClient/validazione XML esistenti. Solo successo, scarto, timeout dopo ricezione e notifiche deterministiche. Nessuna replica SDI completa, DB dedicato, UI o infrastruttura complessa. Progettazione tecnica aperta, nessuna implementazione autorizzata |
 | D-010 | Obiettivo futuro di esecuzione nella finestra 00:00–08:00, fino a due job leggeri e uno pesante, revisione umana obbligatoria e riserva del 40% della quota settimanale | Messaggio PM del 2026-10-26; finestra nel contesto Europe/Rome. Schedulazione e controllo quota non implementati. Non autorizza esecuzioni, agenti paralleli o automazioni; RDY/DONE restano esclusiva PM |
 | D-011 | Questa fase aggiorna soltanto documentazione e backlog | Messaggio PM di ripresa e precisazione: tutti i task introdotti/aggiornati restano TODO/BLK; niente codice applicativo, DB, AWS, lettura/modifica segreti o creazione credenziali |
+| D-012 | Workspace autorevole FrostForge WSL2 Ubuntu 26.04 LTS: `/home/tvrsier/projects/Atlas-Fatturazione`; backend `backend/`, Python `backend/.venv`, uv e PyCharm WSL | Messaggio PM di migrazione. Vecchia copia Windows vietata per modifiche/comandi/verifiche/fallback. Backend/.env trasferito localmente, nessuna lettura/stampa/modifica/versionamento senza autorizzazione esplicita |
+| D-013 | DEV rimane PostgreSQL 18.4 KatanaLab via Tailscale `100.84.1.10:5432`, DB `atlas_dev`, ruolo `atlas_dev_user` | Parametri PM, non verificati con connessione. Solo aggiornamento documentale; codice, dipendenze, migrazioni e configurazioni servizi invariati; nessuna operazione DB/infrastrutturale |
+| D-014 | Nuova baseline Alembic iniziale completa e indipendente dalla catena storica, con down_revision = None; 14 revisioni conservate come archivio non attivo | Messaggio PM del 2026-10-26: atlas_dev creato da zero su PostgreSQL 18.4 e senza tabelle. Autorizzate preparazione e validazione su target temporaneo isolato, non applicazione a DEV. A8 RDY/P0/HEAVY per prossima finestra notturna; nessuna esecuzione ora. Rimossa dipendenza A7 perché non blocca il lavoro isolato; A7 resta TODO. Se il target sicuro richiede nuovi permessi, analisi/generazione statica poi JOB→BLK. Niente PROD AWS, forzature dei modelli, eliminazione storica o commit/push automatici |
+
+| D-015 | Piano notturno 26–27 ottobre 2026: LIGHT 1 A7 consolidamento DEV, HEAVY A8 nuova baseline, LIGHT 2 A9 progettazione Fake SDI | Messaggio PM del 2026-10-26. Finestra 27 ottobre 00:00–08:00 Europe/Rome. A7/A9 TODO→RDY, complessità LIGHT; A8 resta RDY/HEAVY secondo D-014. A7 solo runbook/evidenze/checklist senza DB o .env; A9 solo progetto, scelte aperte restano proposte. Nessuna dipendenza reciproca, nessuna esecuzione ora, scheduler o parallelismo implicitamente autorizzati. Riserva quota 40%, revisione umana, nessun DONE/commit/push automatico |
 
 Le [policy correnti](ENGINEERING_POLICY.md) sono preservate, ma non provano implementazione.
 
@@ -62,3 +67,16 @@ Una decisione non cambia automaticamente lo stato di un task: RDY/DONE richiedon
 Dettagli persistenti: [ambienti](ENVIRONMENTS.md), [Fake SDI leggero](FAKE_SDI_PLAN.md),
 [obiettivo autonomo futuro](AUTONOMOUS_EXECUTION.md). Le scelte tecniche elencate lì sono proposte
 da risolvere nei task, non decisioni aggiunte per deduzione.
+
+## Evidenze PM per A7/A8 — non rieseguite dall'agente
+
+Fonte: messaggio PM di autorizzazione A8 del 2026-10-26, non log acquisiti o verifiche ripetute.
+Il PM dichiara connessione SQLAlchemy con atlas_dev_user, FastAPI avviato in WSL e HTTP 200
+su /openapi.json; grafo Alembic 0001→0014 lineare, alembic current senza revisione e schema
+corrente senza tabelle applicative. Il database atlas_dev è stato creato da zero.
+Questi fatti rendono superato il piano di applicare la catena storica a DEV, non completano
+A7 e non autorizzano accessi all'ambiente DEV o lettura di backend/.env in questa sessione.
+
+La validazione live futura di A8 richiede target temporaneo sicuro e identificato; l'autorizzazione
+non comprende creare nuovi account/segreti o infrastruttura senza ulteriori permessi. Il lavoro
+statico può procedere nella futura JOB anche se il live va bloccato. REV non sostituisce DONE PM.

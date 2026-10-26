@@ -2,6 +2,9 @@
 
 Inventario originario: 2026-07-13. Raccordo del contesto aggiornato il 2026-10-26;
 le note storiche di pulizia non sono state nuovamente certificate.
+Workspace corrente: `/home/tvrsier/projects/Atlas-Fatturazione`, FrostForge WSL2 Ubuntu 26.04 LTS.
+[Ambienti](ai-context/ENVIRONMENTS.md) e [handoff](ai-context/SESSION_HANDOFF.md) prevalgono
+sui percorsi storici dei report Windows; questi non sono istruzioni di fallback.
 
 Questo indice definisce proprietà e autorevolezza dei materiali presenti nel workspace. La vicinanza al componente proprietario prevale sulla duplicazione tra repository.
 

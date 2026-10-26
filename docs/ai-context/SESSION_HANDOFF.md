@@ -1,69 +1,68 @@
-# Session handoff — Atlas
+# Session handoff — Atlas, workspace WSL
 
 - Data: 2026-10-26, Europe/Rome.
-- Coordinatore/scrittore unico corrente: agente principale della chat Atlas, aggiornamento ambienti/simulazione.
-- Branch: `main`; HEAD base: `f5ca4af8778186869d052766b6f542143e9efc30`.
-- Consegna documentale non committata; nessun task di sviluppo acquisito.
+- Coordinatore unico: agente principale della chat Atlas, pianificazione notturna A7/A8/A9 per disposizione PM.
+- Workspace: `/home/tvrsier/projects/Atlas-Fatturazione`, FrostForge WSL2 Ubuntu 26.04 LTS.
+- Backend: `/home/tvrsier/projects/Atlas-Fatturazione/backend`.
+- Python: `/home/tvrsier/projects/Atlas-Fatturazione/backend/.venv`; gestione uv, PyCharm WSL.
+- Branch main, HEAD `f169e13f25117da08bcd9a07a2fd328bb8698c5d`; modifiche pregresse presenti all’avvio della pianificazione A8. Il checkout era pulito all’avvio della precedente sessione di migrazione.
+- Nessun commit creato; aggiornamento soltanto documentale da revisionare.
 
-## Obiettivo e autorizzazione
+## Autorizzazione e limiti
 
-Aggiornare la baseline esistente con DEV PostgreSQL KatanaLab/Tailscale, PROD AWS, TEST differito,
-fake SDI estremamente leggero e obiettivo autonomo futuro. Fonte: messaggio PM del 2026-10-26
-con precisazione finale sul simulatore. [D-007–D-011](DECISIONS.md).
-Solo documentazione/backlog: niente codice applicativo, accessi DB/AWS, lettura/modifica segreti,
-creazione credenziali, scheduler o avvio task autonomi.
+Fonte corrente: messaggio PM sul piano notturno A7/A8/A9, [D-015](DECISIONS.md); restano validi D-012/D-013/D-014.
+Sessione attuale: solo backlog A7/A8/A9 e documentazione di pianificazione. Nessuna creazione di revisioni, modifica applicativa, test, dipendenze o configurazioni servizi.
+Niente DB/AWS, comandi Alembic, avvio applicativo o infrastruttura. Non usare la vecchia copia
+Windows per modifiche/comandi/verifiche/fallback; se WSL è indisponibile fermarsi e segnalarlo.
+Backend/.env locale trasferito secondo il PM: non leggerlo, stamparlo, modificarlo o versionarlo
+senza autorizzazione PM esplicita, anche tramite caricamento implicito dell'applicazione.
 
-## Risultati
+## Stato e verifiche
 
-- [Indice](README.md), [stato corrente](CURRENT_STATE.md), [requisiti A/B/C](REQUIREMENTS_AND_GAPS.md),
-  [decisioni](DECISIONS.md), [roadmap proposta](ROADMAP.md).
-- Analisi archiviate come trasposizioni strutturate, con provenienza, evidenze e limiti;
-  non esportazioni verbatim e non decisioni approvate.
-- Policy root copiata byte per byte; root AGENTS ridotta; component AGENTS invariati.
-- README e inventario distinguono architettura multirepo confermata dal PM (D-006) e root Git
-  unica osservata localmente; backlog assente, piano Forgejo/riordino risorse storico.
-- 33 task: 17 TODO, 16 BLK; tutti senza autorizzazione, assegnazione o integrazione.
-- Nessun RDY/JOB/REV/DONE; nessun agente di sviluppo avviato.
-- A7/A8: PostgreSQL DEV e migrazioni; A9/A10: progetto/implementazione minima del fake come supporto V2.
-- A11: futuro obiettivo notturno, non scheduler implementato; A12: piano PROD, V4 TEST eventuale.
-- V1/V2 aggiornati ai prerequisiti DEV e fake; V5 non richiede più V4 obbligatorio.
-- [Rapporto corrente](runs/environment-simulation-2026-10-26.md) e
-  [rapporto storico di recupero](runs/context-recovery-2026-10-26.md).
+Percorso reale e root Git coincidono col workspace WSL; Ubuntu 26.04 LTS confermato.
+Backend/.venv e file interprete presenti; nessun sync/install o modifica del virtualenv.
+Policy e documenti letti solo nella nuova copia. Nessuna lettura .env o connessione DB.
+Nella precedente sessione di migrazione: controlli documentali PASS, 33 YAML e 256 link locali;
+limiti nel [rapporto di migrazione](runs/wsl-migration-2026-10-26.md).
+La modifica concorrente a backend/launcher.py (reload_dirs), già presente all’avvio di questa
+pianificazione, è lasciata intatta, non eseguita o collaudata.
 
-## Decisioni e problemi ancora aperti
-
-C1–C10 restano aperti: scope, tenant, auth, lifecycle, numerazione, canale, passive,
-conservazione, dimensionamento AWS e riconciliazione. C9 parzialmente definita: DEV/integrazione
-KatanaLab, PROD AWS e TEST differito già approvati. B1–B5 richiedono fonti ufficiali applicabili.
-DB: porta/nome/versione/TLS/ruolo, stato migrazioni e target di prova isolato non verificati.
-Fake: F1–F6 nel piano tecnico aperti; niente DB dedicato/UI/replica completa.
-Quota: fonte/metriche/reset, classi leggero/pesante e ammissione/sforamento 08:00 da definire.
-Difetti applicativi delle analisi non corretti da questa consegna.
-Il PM ha corretto l'inferenza dell'assistente «multirepo obsoleto»: non ripeterla.
-Frontend, backend e workers AWS Lambda restano componenti del progetto multirepo.
-
-## Working tree e verifiche
-
-Modifiche di recupero precedenti ancora presenti e non committate. Questa sessione cambia
-soltanto documenti e YAML sotto `docs/ai-context/`; policy e validator non modificati.
-`.idea/` non tracciata era
-preesistente e non è stata toccata. Stato completo da ricontrollare con `git status --short --untracked-files=all`.
-Nell'ultimo controllo è presente anche `docs/ai-context.zip`, non creato né modificato dall'agente.
-Controlli documentali e preservazione riportati nel rapporto. Nessuna suite/build/migrazione
-o verifica live SDI/AWS. Non dichiarare il prodotto verificato o pronto alla produzione.
+PostgreSQL 18.4 su KatanaLab, `100.84.1.10:5432`, DB `atlas_dev`, ruolo `atlas_dev_user`:
+Il PM dichiara ora verificati SQLAlchemy con atlas_dev_user, FastAPI WSL e /openapi.json HTTP 200; database creato da zero, nessuna tabella, grafo 0001→0014 e alembic current senza revisione. Non ripetuti dall’agente. Backend/.env confermato ma non accessibile senza autorizzazione esplicita. Restano TLS, permessi effettivi e target temporaneo isolato.
+PROD AWS, TEST eventuale, multirepo FE/BE/workers Lambda e fake SDI minimo invariati.
+Backlog: 33 task, 15 TODO, 15 BLK e 3 RDY (A7/A8/A9) per atto PM. Nessun JOB/REV/DONE o agente avviato. Autorizzazioni limitate ai rispettivi scope; assegnazione/review/integrazione null. Nessuna dipendenza reciproca o DONE implicito.
 
 ## Prossimo passo
 
-Revisione PM del diff documentale corrente. Primi candidati: A7 parametri/runbook DEV,
-A8 revisione e futuro target migrazioni isolato, A9 progetto minimo fake; poi V1/A10/V2.
-Scope/lifecycle/fiscalità necessari restano da chiudere per V1; A9 può essere discusso prima.
-Il PM può rendere RDY soltanto attività con requisiti completi e fonte di autorizzazione;
-nessun automatismo dalla chiusura di una dipendenza. Nessun commit/integration già effettuato.
+Non eseguire i task ora. Piano del 27 ottobre 2026, 00:00–08:00 Europe/Rome: LIGHT 1 A7 (solo runbook/evidenze/checklist DEV), HEAVY A8, LIGHT 2 A9 (solo progetto Fake SDI, nessun server implementato). Nessun parallelismo implicito. Per A8: RDY→JOB, nuova baseline down_revision=None indipendente dalla storia archiviata non attiva, confronto schema completo e test su solo target temporaneo sicuro. Se il live richiede altri permessi, completare analisi/generazione statica e JOB→BLK con richiesta precisa. REV solo al termine; DONE esclusivo PM. A7 non è più dipendenza: i residui DEV non bloccano il lavoro isolato. Nessuna applicazione a atlas_dev, produzione, forzatura modelli o commit/push automatici.
+C1–C10 e fonti B restano aperti nei rispettivi ambiti, senza riaprire scelte già approvate.
 
-## Regola di aggiornamento
+## Coordinamento e storia
 
-All'avvio confrontare HEAD/working tree con questo documento. Gli esecutori futuri scrivono
-rapporti univoci in runs, non questo file. Il coordinatore raccoglie i rapporti e aggiorna
-serialmente dopo attività coerenti, cambi di scope/decisione/blocco e prima della consegna.
-Un nuovo coordinatore va designato esplicitamente prima della scrittura; niente claim
-concorrenti su checkout divergenti. Storico in Git, decisioni durevoli nel registro.
+Solo il coordinatore aggiorna questo handoff, gli esecutori scrivono rapporti separati.
+Ricontrollare HEAD/working tree/workspace all'avvio. Rapporti Windows, percorsi temporanei,
+.idea/ZIP e stati non committati descrivono sessioni storiche, non il checkout WSL inizialmente
+pulito. Non riscrivere i vecchi comandi come esecuzioni Linux.
+
+## Sessione di pianificazione A8
+
+Autorizzazione trascritta come atto PM BLK→RDY nella storia di A8; eventi precedenti preservati.
+Schema documentale esteso con complexity opzionale LIGHT/HEAVY, senza default sugli altri task;
+aggiornato esclusivamente il relativo controllo di metadati, non codice applicativo.
+Controlli documentali della precedente pianificazione A8: PASS su 33 YAML (17 TODO, 15 BLK, 1 RDY), DAG, riferimenti,
+cronologia e 256 link locali; policy root e quattro AGENTS dei componenti preservati.
+In quella sessione: Git diff --check senza errori whitespace; storia A7 invariata e storia A8 precedente preservata.
+Nessun Alembic/DB/test applicativo eseguito; soltanto aggiornamenti e controlli di pianificazione.
+Lo scheduler resta non implementato: RDY notturno è intenzione di pianificazione, non avvio automatico.
+
+## Aggiornamento piano A7/A8/A9 — D-015
+
+Atti PM TODO→RDY aggiunti ad A7/A9 preservando la storia; A8 resta RDY senza claim.
+A7/A9 classificati LIGHT, A8 HEAVY. Data finestra riportata nei tre authorization.scheduling.
+Nessuna quota misurata o riserva verificata: va controllata prima degli avvii. Scheduler non
+implementato; il piano non garantisce esecuzione automatica. Rapporti separati e revisione umana;
+solo PM può impostare DONE. Segreti, DB DEV e AWS restano esclusi dai permessi attuali.
+
+Verifica documentale piano D-015: PASS su 33 YAML (15 TODO, 15 BLK, 3 RDY), DAG,
+cronologie preservate, riferimenti e 260 link locali. Policy root/componenti invariate;
+git diff --check senza errori. Nessun test applicativo o lavoro dei task eseguito.

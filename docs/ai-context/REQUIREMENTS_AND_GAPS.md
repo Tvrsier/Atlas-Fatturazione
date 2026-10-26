@@ -49,7 +49,7 @@ sconosciuti. Scope/lifecycle/tenant/fiscalità non sono approvati da queste nuov
 
 | Task | Classe e stato iniziale | Informazioni disponibili / mancanti | Dipendenza bloccata |
 | --- | --- | --- | --- |
-| [A7](tasks/A7.yaml) PostgreSQL DEV | A/C, TODO | Host e origine segreti decisi; porta/DB/versione/TLS/ruolo/percorso operativo e scope verifica da chiarire | Configurazione e futura connessione autorizzata |
+| [A7](tasks/A7.yaml) PostgreSQL DEV | A/C, TODO | Workspace WSL e backend/.env confermati; PostgreSQL 18.4, 100.84.1.10:5432, atlas_dev/atlas_dev_user dichiarati; TLS/permessi/isolamento e scope verifica aperti | Configurazione e futura connessione autorizzata |
 | [A8](tasks/A8.yaml) migrazioni | A/C, BLK | Revisioni e wrapper disponibili; stato applicato, dati e target sacrificabile sconosciuti | Prove live upgrade/schema dopo A7 e autorizzazione |
 | [A9](tasks/A9.yaml) progetto fake | A/C, TODO | Scenari/leggerezza/riuso decisi; F1–F6 nel piano tecnico ancora da risolvere | Specifica di supporto a V1 |
 | [A10](tasks/A10.yaml) fake minimo | A/B/C, BLK | Implementazione futura da A9/V1/B2, nessun DB dedicato | Supporto a V2, non milestone autonoma |

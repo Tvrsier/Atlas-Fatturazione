@@ -2,8 +2,19 @@
 
 Ricostruzione documentale del 2026-10-26, autorizzata dal PM nella chat di recupero contesto.
 Base ispezionata: commit `f5ca4af8778186869d052766b6f542143e9efc30`, branch `main`.
-La ricostruzione e il successivo aggiornamento ambienti/simulazione sono da revisionare e non
-ancora committati. Nessun task di sviluppo è autorizzato.
+La baseline precedente è presente nel checkout WSL al commit
+`f169e13f25117da08bcd9a07a2fd328bb8698c5d`. La migrazione è verificata il 2026-10-26 partendo
+con working tree pulito; gli aggiornamenti documentali correnti sono ancora da revisionare.
+Il PM ha autorizzato A7 LIGHT 1, A8 HEAVY e A9 LIGHT 2 in RDY per il 27 ottobre 2026, 00:00–08:00 Europe/Rome (D-014/D-015). Nessun avvio in questa sessione, scheduler attivo o autorizzazione ad applicare la baseline a DEV.
+
+## Workspace corrente
+
+Fonte PM D-012/D-013 nel [registro](DECISIONS.md): repository autorevole
+`/home/tvrsier/projects/Atlas-Fatturazione`, backend `backend/`, virtualenv `backend/.venv`,
+FrostForge WSL2 Ubuntu 26.04 LTS, `uv` e PyCharm WSL. Percorso reale/root Git, sistema operativo
+ed esistenza del virtualenv verificati senza leggere `.env` o contattare il DB.
+Non usare la vecchia copia Windows se WSL è indisponibile. I report precedenti conservano
+comandi Windows come prova storica, non come istruzioni da eseguire oggi.
 
 ## Ordine di lettura
 
@@ -75,8 +86,9 @@ Le decisioni non recuperate restano sconosciute.
 
 Con Python 3.12+ e PyYAML disponibile nell'ambiente di verifica, dalla root:
 
-```powershell
-python -B docs/ai-context/validate_context.py --initial
+```bash
+cd /home/tvrsier/projects/Atlas-Fatturazione
+python3 -I -B docs/ai-context/validate_context.py
 git diff --check
 ```
 
@@ -87,3 +99,7 @@ non è stato aggiunto ai manifest applicativi. Nella ricostruzione è stato inst
 cartella temporanea esterna al repository. Il checker valida sintassi/chiavi duplicate,
 campi, dipendenze, metadati di transizione, riferimenti locali e preservazione delle policy.
 Non autentica il PM né certifica gli URL esterni.
+
+Il checker usa Python di sistema WSL con PyYAML già disponibile; non carica l'applicazione,
+non legge `.env` e non sincronizza dipendenze. Il backend resta gestito con `uv`.
+I percorsi temporanei Windows dei report precedenti non sono prerequisiti WSL.

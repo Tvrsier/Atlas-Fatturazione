@@ -16,3 +16,9 @@ Niente segreti, dati cliente, token o dump di ambiente. DONE rimane esclusiva de
 
 Il [rapporto di ricostruzione](context-recovery-2026-10-26.md) documenta l'azione corrente
 autorizzata in chat, senza creare retroattivamente un task RDY/JOB/DONE nel backlog iniziale.
+
+## Rapporti precedenti alla migrazione WSL
+
+Comandi PowerShell e percorsi Windows nei rapporti precedenti sono evidenze storiche,
+non istruzioni correnti. Non copiarli o eseguirli come fallback; vedere [ENVIRONMENTS](../ENVIRONMENTS.md)
+e l'indice corrente. I diff archiviati restano immutati, non sono script di migrazione.

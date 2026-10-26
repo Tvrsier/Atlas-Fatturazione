@@ -2,12 +2,12 @@
 
 Approvate la baseline e le direzioni ambienti/simulazione/obiettivo autonomo D-007–D-011,
 **non le implementazioni seguenti**. DEV/integrazione su KatanaLab, PROD AWS; TEST AWS differito.
-I task restano TODO/BLK fino a intervento PM. Priorità indicative, non impegni di calendario.
+D-014 autorizza A8; D-015 aggiunge A7 e A9 in RDY/LIGHT per la notte 26–27 ottobre 2026. Gli altri task restano TODO/BLK. Nessuna esecuzione attuale o scheduler attivato.
 
 | Incremento | Risultato proposto | Prerequisiti | Accettazione | Task |
 | --- | --- | --- | --- | --- |
 | 0 — Contesto | Baseline, policy preservate, task e handoff | D-002–D-005 | Fonti/stati distinti, link e YAML controllati, nessuna modifica applicativa | Questa consegna documentale, fuori dal backlog iniziale |
-| 0a — Prerequisiti DEV | Runbook PostgreSQL KatanaLab e piano verifica migrazioni | D-007, parametri DB e target isolato da chiarire | Nessun segreto versionato; prove live soltanto dopo RDY e autorizzazione specifica | [A7](tasks/A7.yaml), [A8](tasks/A8.yaml) |
+| 0a — Baseline iniziale isolata | Nuova revisione iniziale completa, storia 0001–0014 archiviata non attiva | D-014; A7 non blocca A8, target live isolato da identificare | Modelli/storia/SQL fuori metadata confrontati; validazione temporanea e test pertinenti, mai su atlas_dev | [A8](tasks/A8.yaml) RDY/HEAVY; [A7](tasks/A7.yaml) RDY/LIGHT per consolidamento documentale |
 | 1 — Decisioni/contratti | Perimetro verticale, lifecycle e consistenza; progetto fake leggero | C1–C5/C10 e fonti B mirate | Decisioni PM tracciate, F1–F6 e contratti testabili; nessuna replica SDI | [V1](tasks/V1.yaml), [A9](tasks/A9.yaml), A1–A4 |
 | 2 — SDI simulato | Un percorso end-to-end persistente in DEV KatanaLab | V1, A7/A8, supporto minimo A10 e RDY PM | Criteri sotto, test deterministici senza AWS per ogni esecuzione, nessun invio reale | [V2](tasks/V2.yaml), [A10](tasks/A10.yaml) come supporto |
 | 3 — Robustezza/accesso | Recovery, concorrenza, auth/tenancy definitive | C2–C4/C10 e V2 | Test tenant/crash/retry, audit e gestione incerti | [V3](tasks/V3.yaml) |
@@ -72,10 +72,9 @@ La creazione di questi documenti è pianificata nei task; non è svolta per supp
 
 ## Ordine consigliato dei primi task — non autorizzazione
 
-1. A7: parametri/runbook PostgreSQL DEV; dopo RDY eventuale connessione minima autorizzata.
-2. A8: revisione migrazioni e prove su target DEV isolato, dopo conferma esplicita di target e dati.
-3. A9: breve progetto Fake SDI riusando codice esistente; può essere discusso mentre si prepara A7/A8,
-   senza avviare agenti in parallelo per effetto della sola roadmap.
+1. LIGHT 1 — A7 RDY: consolidamento documentale DEV, runbook/evidenze PM e checklist TLS/permessi/isolamento; nessuna connessione, lettura .env o modifica servizi.
+2. HEAVY — A8 RDY: nuova baseline indipendente e archivio non attivo. Validazione solo su target temporaneo sicuro; se servono nuove autorizzazioni, statico poi BLK. A7 non è gate e non deve risultare DONE.
+3. LIGHT 2 — A9 RDY: solo progettazione Fake SDI leggero riusando codice esistente; nessuna implementazione e nessuna decisione tecnica approvata per deduzione.
 4. C1/C4/C5/C10 e B2/A1/A3: chiudere i soli contratti/scenari necessari; V1 incorpora A9.
 5. A10: implementazione minima del supporto fake dopo A9/V1; poi V2 con integrazione DEV.
 
@@ -87,3 +86,28 @@ niente DB dedicato, UI, emulazione generale AWS o replica SOAP SDI completa.
 [A11](tasks/A11.yaml) documenta il futuro obiettivo 00:00–08:00 Europe/Rome, fino a due job leggeri
 e uno pesante, riserva del 40% settimanale e revisione umana obbligatoria. Scheduler/controllo quota
 non implementati; non prerequisito della verticale. [Questioni aperte](AUTONOMOUS_EXECUTION.md).
+
+## A8 — autorizzazione notturna, senza avvio
+
+Finestra di intento 00:00–08:00 Europe/Rome, prossimo turno autorizzato, slot HEAVY e riserva
+settimanale 40% secondo la policy. Nessuna automazione o prenotazione quota implementata qui.
+Il coordinatore verifica condizioni operative prima del claim; solo RDY→JOB, poi REV se completo
+o BLK se mancano permessi/target per il live. Nessun DONE, commit/push automatico o applicazione
+DEV. Il fatto che atlas_dev sia vuoto non lo rende un database temporaneo sacrificabile.
+
+## Piano PM per la notte 26–27 ottobre 2026 — D-015
+
+Finestra unica: **27 ottobre 2026, 00:00–08:00 Europe/Rome**. I nomi degli slot
+non assegnano orari individuali né autorizzano esecuzione simultanea.
+
+| Slot | Task | Obiettivo | Stato |
+| --- | --- | --- | --- |
+| LIGHT 1 | [A7](tasks/A7.yaml) | Consolidamento documentale configurazione DEV | RDY |
+| HEAVY | [A8](tasks/A8.yaml) | Nuova baseline Alembic, validazione solo isolata | RDY |
+| LIGHT 2 | [A9](tasks/A9.yaml) | Progettazione Fake SDI leggero | RDY |
+
+Nessuna dipendenza reciproca: l’ordine sopra è il piano di slot, non una nuova catena DONE.
+Prima dei claim il coordinatore verifica stato Git, assegnazioni, disponibilità della finestra e
+riserva quota 40%; nessuna quota disponibile è stata verificata qui. Restano da risolvere fonte
+quota e modalità di avvio: non promettere avvio automatico. Rapporti separati, handoff a scrittore
+unico, revisione umana obbligatoria e DONE solo PM. A7/A9 non ampliano le autorizzazioni di A8.

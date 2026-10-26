@@ -11,9 +11,15 @@ Package Python versionato per i contratti realmente condivisi tra componenti Atl
 
 L'API pubblica iniziale espone `SdiTransmissionJob`, il payload versionato consumato dal worker di trasmissione SDI. Gli stati di processing, gli adapter AWS/SDI e l'orchestrazione restano nel repository `workers`.
 
+## Workspace WSL
+
+Percorso corrente: `/home/tvrsier/projects/Atlas-Fatturazione/shared-python` su FrostForge,
+WSL2 Ubuntu 26.04 LTS. Eseguire gli esempi Bash da questa directory; nessun fallback alla
+precedente copia Windows. [Workspace autorevole](../README.md).
+
 ## Installazione e verifica
 
-```powershell
+```bash
 uv sync --locked --all-groups
 uv lock --check
 uv run ruff check .
