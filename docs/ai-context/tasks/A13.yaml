@@ -1,0 +1,68 @@
+schema_version: 1
+id: A13
+title: Infrastruttura PROD AWS come codice con Terraform
+description: Creare i moduli Terraform per l'infrastruttura PROD AWS (e TEST eventuale, D-008) secondo
+  il piano A12 e i vincoli D-033. Aggiunto su richiesta PM del 2026-12-01. La creazione di questo file
+  non autorizza la sua esecuzione né provisioning o costi.
+status: TODO
+priority: P1
+classification:
+- A
+- B
+dependencies:
+- A12
+- B5
+scope:
+  in:
+  - Struttura repository/directory IaC, moduli riusabili e ambienti PROD (TEST opzionale disattivato)
+  - Backend di stato remoto con lock e cifratura, convenzioni di naming e tagging
+  - Rete, database PostgreSQL gestito con backup PITR coerente con RPO 5 min / RTO 4 h (D-033)
+  - Lambda workers, SQS con DLQ, S3 cifrato per XML/PDF, Cognito con MFA per studio (D-027)
+  - IAM a privilegio minimo, gestione segreti (Secrets Manager/SSM), log, allarmi e budget alert < 200
+    EUR/mese
+  - Pipeline di plan/validate (fmt, validate, lint/sicurezza) senza apply automatico
+  out:
+  - terraform apply, creazione risorse o costi ricorrenti senza autorizzazione PM esplicita
+  - Credenziali, segreti o identificativi di account reali nel repository
+  - Infrastruttura DEV su KatanaLab (D-007), salvo nuova decisione
+  - Rendere TEST AWS obbligatorio (D-008)
+acceptance_criteria:
+- terraform fmt/validate e controlli statici superati in locale senza credenziali reali
+- plan riproducibile documentato per PROD con stima costi coerente con D-033
+- Backup/restore e cancellazione protetta per database e bucket documenti (fattura conservata mai persa)
+- Nessun segreto versionato; variabili sensibili documentate senza valori
+- Runbook di bootstrap dello stato remoto e procedura di rollback
+- Consegna per revisione PM senza auto-promozione a DONE
+references:
+- docs/ai-context/DECISIONS.md
+- docs/ai-context/ENVIRONMENTS.md
+- docs/ai-context/tasks/A12.yaml
+- docs/ai-context/tasks/B5.yaml
+- workers/README.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore infrastruttura con revisione PM
+authorization:
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+  by: PM
+  date: '2026-12-01'
+  source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+  scope: Sviluppo/specifica entro scope del task e requisiti disponibili; verifiche isolate, nessun deploy
+    o invio reale.
+assignment: null
+review: null
+integration: null
+created_on: '2026-12-01'
+updated_on: '2026-12-01'
+history:
+- date: '2026-12-01'
+  actor: PM
+  from: null
+  to: TODO
+  reason: Atto PM trascritto da Claude (Cowork) — richiesta in chat 2026-12-01 di aggiungere la creazione
+    del Terraform al backlog; nessuna autorizzazione RDY.

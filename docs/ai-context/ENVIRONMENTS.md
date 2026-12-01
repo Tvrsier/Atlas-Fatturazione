@@ -1,5 +1,41 @@
 # Ambienti Atlas — decisioni e verifiche residue
 
+## Runtime di test verificato — 2026-12-01
+
+D-040: Docker Engine 29.10.1 e Compose v5.8.1 installati nella distro Ubuntu 26.04 WSL2,
+servizio attivo, nessuna aggiunta dell'utente al gruppo Docker. Test A15 eseguiti su
+PostgreSQL 18.4, 127.0.0.1:65432/atlas_test_lifecycle, dati sintetici e tmpfs, immagine
+fissata al digest osservato nel Compose. Al termine container e rete di test rimossi.
+Nessun servizio Windows o risorsa KatanaLab/AWS modificati. Il database DEV rimane distinto
+e non è stato contattato. [Avvio e cleanup riproducibili](../../backend/docs/isolated-tests.md).
+
+
+## Aggiornamento corrente — sincronizzazione 2026-12-01
+
+Aggiornamento operativo del 2026-12-01: entrambi i workspace sono autorizzati (D-024),
+con file di lavoro sincronizzati da D-037; ambienti virtuali, `.env`, IDE e archivi locali restano
+separati. Il divieto storico di usare Windows riportato sotto è superato da D-024.
+D-036 riporta l'autorizzazione KatanaLab raccolta da Claude; nessuna connessione eseguita qui.
+A7/A8/A9 mantengono lo stato RDY: A7 consolidamento documentale, A8 baseline indipendente
+solo su target temporaneo autorizzato (mai atlas_dev), A9 solo progetto del fake.
+Le indicazioni TODO/BLK e la pianificazione notturna del 27 ottobre sotto sono storiche:
+nessun avvio o ripianificazione automatica al 1 dicembre. Esiti Claude ottenuti su PG16 locale,
+non su PG18 KatanaLab; segreti e credenziali non sincronizzati.
+
+
+## Workspace autorizzati — decisione PM del 2026-12-01 (D-024)
+
+Sono autorevoli entrambi i workspace: `E:\Projects\Atlas-Fatturazione` (Windows) e
+`/home/tvrsier/projects/Atlas-Fatturazione` (WSL). La decisione sostituisce il precedente
+vincolo di esclusività WSL e il divieto di usare la copia Windows; WSL resta valido.
+Per la chat corrente è selezionato il workspace Windows, dove sono presenti gli avanzamenti
+Claude da revisionare. Prima di ogni attività verificare percorso reale, root Git, branch,
+HEAD e working tree; non assumere copie sincronizzate né trasferire modifiche automaticamente.
+Il cambio di workspace non autorizza nuovi task, accessi DB/AWS, lettura di `.env`, commit o push.
+
+## Contenuto precedente — da leggere nel contesto della data indicata
+
+
 Fonte: D-007/D-008/D-011 precisate da D-012/D-013 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
 Architettura multirepo FE/BE/workers Lambda invariata. Questo documento non configura alcun servizio.
 

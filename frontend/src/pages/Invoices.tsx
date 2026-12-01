@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Plus, MoreHorizontal, Eye, Pencil, FileDown, Send, Search, Loader2 } from "lucide-react";
-import { apiGet, downloadInvoiceDocument, ENDPOINTS, type InvoiceDocumentType } from "@/lib/api";
+import { apiGet, apiPost, downloadInvoiceDocument, ENDPOINTS, type InvoiceDocumentType } from "@/lib/api";
 import { saveResponseAsFile, sanitizeDownloadFilename } from "@/lib/invoice-documents";
 import { useToast } from "@/hooks/use-toast";
 
@@ -44,6 +44,9 @@ interface InvoiceRow {
 const statusNormalizationMap: Record<string, string> = {
   draft: "draft",
   bozza: "draft",
+  ready: "ready",
+  issued: "issued",
+  cancelled: "cancelled",
   sent: "sent",
   inviata: "sent",
   accepted: "accepted",
@@ -168,8 +171,8 @@ const compareInvoiceNumbersDesc = (left: string, right: string) => {
   return b.localeCompare(a, undefined, { numeric: true, sensitivity: "base" });
 };
 
-const getDownloadKey = (invoiceNumber: string, documentType: InvoiceDocumentType) =>
-  `${invoiceNumber}:${documentType}`;
+const getDownloadKey = (invoiceId: string, documentType: InvoiceDocumentType) =>
+  `${invoiceId}:${documentType}`;
 
 const Invoices = () => {
   const { token, isAuthenticated } = useAuth();
@@ -184,6 +187,7 @@ const Invoices = () => {
   const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
+  const [issuing, setIssuing] = useState<Record<string, boolean>>({});
 
   const locale = lang === "en" ? "en-GB" : "it-IT";
 
@@ -269,6 +273,9 @@ const Invoices = () => {
 
   const statusLabels: Record<string, string> = {
     draft: t("inv.draft"),
+    ready: t("inv.ready"),
+    issued: t("inv.issued"),
+    cancelled: t("inv.cancelled"),
     sent: t("inv.sent"),
     accepted: t("inv.accepted"),
     rejected: t("inv.rejected"),
@@ -276,13 +283,32 @@ const Invoices = () => {
 
   const isCreditNote = (type: string) => /nota|credit/i.test(type);
 
-  const handleDownload = async (invoiceNumber: string, documentType: InvoiceDocumentType) => {
-    const key = getDownloadKey(invoiceNumber, documentType);
+  const handleIssue = async (invoice: InvoiceRow) => {
+    if (issuing[invoice.id] || !token) return;
+    setIssuing((current) => ({ ...current, [invoice.id]: true }));
+    try {
+      await apiPost(`/invoices/${encodeURIComponent(invoice.id)}/issue`, {}, token);
+      toast({ title: t("inv.issue_success") });
+      reloadInvoices();
+    } catch (issueError) {
+      toast({
+        title: t("inv.issue_failed"),
+        description: issueError instanceof Error ? issueError.message : t("inv.issue_failed"),
+        variant: "destructive",
+      });
+    } finally {
+      setIssuing((current) => ({ ...current, [invoice.id]: false }));
+    }
+  };
+
+  const handleDownload = async (invoice: InvoiceRow, documentType: InvoiceDocumentType) => {
+    const invoiceNumber = invoice.number;
+    const key = getDownloadKey(invoice.id, documentType);
     if (downloading[key]) return;
 
     setDownloading((current) => ({ ...current, [key]: true }));
     try {
-      const response = await downloadInvoiceDocument(invoiceNumber, documentType, token ?? undefined);
+      const response = await downloadInvoiceDocument({ id: invoice.id, number: invoiceNumber }, documentType, token ?? undefined);
       const safeNumber = sanitizeDownloadFilename(invoiceNumber);
       await saveResponseAsFile(response, `${safeNumber}.${documentType}`);
     } catch (downloadError) {
@@ -395,21 +421,24 @@ const Invoices = () => {
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
-                            disabled={Boolean(downloading[getDownloadKey(inv.number, "pdf")])}
-                            onSelect={() => void handleDownload(inv.number, "pdf")}
+                            disabled={Boolean(downloading[getDownloadKey(inv.id, "pdf")])}
+                            onSelect={() => void handleDownload(inv, "pdf")}
                           >
-                            {downloading[getDownloadKey(inv.number, "pdf")] ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileDown className="h-4 w-4 mr-2" />}
-                            {downloading[getDownloadKey(inv.number, "pdf")] ? "Download..." : t("inv.export_pdf")}
+                            {downloading[getDownloadKey(inv.id, "pdf")] ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileDown className="h-4 w-4 mr-2" />}
+                            {downloading[getDownloadKey(inv.id, "pdf")] ? "Download..." : t("inv.export_pdf")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            disabled={Boolean(downloading[getDownloadKey(inv.number, "xml")])}
-                            onSelect={() => void handleDownload(inv.number, "xml")}
+                            disabled={Boolean(downloading[getDownloadKey(inv.id, "xml")])}
+                            onSelect={() => void handleDownload(inv, "xml")}
                           >
-                            {downloading[getDownloadKey(inv.number, "xml")] ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileDown className="h-4 w-4 mr-2" />}
-                            {downloading[getDownloadKey(inv.number, "xml")] ? "Download..." : t("inv.export_xml")}
+                            {downloading[getDownloadKey(inv.id, "xml")] ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileDown className="h-4 w-4 mr-2" />}
+                            {downloading[getDownloadKey(inv.id, "xml")] ? "Download..." : t("inv.export_xml")}
                           </DropdownMenuItem>
                           {inv.status === "draft" && (
-                            <DropdownMenuItem><Send className="h-4 w-4 mr-2" />{t("inv.send")}</DropdownMenuItem>
+                            <DropdownMenuItem disabled={Boolean(issuing[inv.id])} onSelect={() => void handleIssue(inv)}>
+                              {issuing[inv.id] ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+                              {t("inv.issue")}
+                            </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -441,7 +470,7 @@ const Invoices = () => {
                 </div>
                 <div className="flex gap-2 mt-3">
                   {(["pdf", "xml"] as const).map((documentType) => {
-                    const key = getDownloadKey(inv.number, documentType);
+                    const key = getDownloadKey(inv.id, documentType);
                     const isDownloading = Boolean(downloading[key]);
                     return (
                       <Button
@@ -452,7 +481,7 @@ const Invoices = () => {
                         className="flex-1 gap-2"
                         disabled={isDownloading}
                         aria-label={`Scarica ${documentType.toUpperCase()} fattura ${inv.number}`}
-                        onClick={() => void handleDownload(inv.number, documentType)}
+                        onClick={() => void handleDownload(inv, documentType)}
                       >
                         {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
                         {isDownloading ? "Download..." : documentType.toUpperCase()}
@@ -460,6 +489,17 @@ const Invoices = () => {
                     );
                   })}
                 </div>
+                {inv.status === "draft" && (
+                  <Button
+                    type="button"
+                    className="w-full mt-2 gap-2"
+                    disabled={Boolean(issuing[inv.id])}
+                    onClick={() => void handleIssue(inv)}
+                  >
+                    {issuing[inv.id] ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    {t("inv.issue")}
+                  </Button>
+                )}
               </div>
             ))}
           </div>

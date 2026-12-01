@@ -613,7 +613,7 @@ export function extractLastInvoiceNumber(payload: unknown): string | null {
       return null;
     }
 
-    if (typeof value !== "object") return null;
+    if (value === null || typeof value !== "object") return null;
     if (seen.has(value)) return null;
     seen.add(value);
 
@@ -704,7 +704,7 @@ export function buildInvoiceSubmissionPayload(values: InvoiceFormValues, mode: 0
         document.file ||
           document.relatedDocumentType ||
           document.idDocumento ||
-          document.riferimentoNumeroLinea.length > 0 ||
+          (document.riferimentoNumeroLinea?.length ?? 0) > 0 ||
           document.data ||
           document.numItem ||
           document.codiceCommessaConvenzione ||

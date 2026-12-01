@@ -4,7 +4,7 @@ title: Typing e gate della toolchain
 description: 'Attività futura da analizzare o autorizzare: Inventario comandi/prerequisiti e divergenze
   policy-config, piano incrementale senza downgrade dei requisiti. La creazione di questo file non autorizza
   la sua esecuzione.'
-status: TODO
+status: REV
 priority: P1
 classification:
 - A
@@ -30,15 +30,45 @@ references:
 blocking_decisions: []
 blocked_reason: null
 owner_role: Sviluppatore con revisione PM
-authorization: null
-assignment: null
-review: null
+authorization:
+  by: PM
+  date: '2026-12-01'
+  source: 'Chat Cowork 2026-12-01: selezione PM dei blocchi di lavoro sul codice'
+  scope: Implementazione nel working tree, senza commit/push/deploy; test su PostgreSQL locale usa-e-getta
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+assignment:
+  agent: Claude (Cowork)
+  worktree: E:/Projects/Atlas-Fatturazione (main, non committato)
+  run_id: A14-2026-12-01
+review:
+  report: docs/ai-context/runs/A14-2026-12-01.md
+  state: in attesa di revisione PM
 integration: null
 created_on: '2026-10-26'
-updated_on: '2026-10-26'
+updated_on: '2026-12-01'
 history:
 - date: '2026-10-26'
   actor: baseline-bootstrap
   from: null
   to: TODO
   reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+- date: '2026-12-01'
+  actor: PM
+  from: TODO
+  to: RDY
+  reason: 'Atto PM trascritto da Claude (Cowork): incluso nel blocco «Correzioni rapide» (A14)'
+- date: '2026-12-01'
+  actor: claude-cowork
+  from: RDY
+  to: JOB
+  reason: Acquisizione per run A14-2026-12-01
+- date: '2026-12-01'
+  actor: claude-cowork
+  from: JOB
+  to: REV
+  reason: Implementazione completata, test verdi; rapporto A14-2026-12-01

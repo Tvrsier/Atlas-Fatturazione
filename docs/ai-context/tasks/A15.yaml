@@ -1,0 +1,105 @@
+schema_version: 1
+id: A15
+title: 'Lifecycle emissione: snapshot, IVA all''emissione, numerazione'
+description: Blocco di lavoro sul codice autorizzato dal PM il 2026-12-01.
+status: REV
+priority: P0
+classification:
+- A
+- C
+dependencies: []
+scope:
+  in:
+  - Movimenti IVA generati all'emissione e non per bozze (D-028)
+  - Snapshot congelato di emittente/cliente/pagamento all'emissione usato da PDF/XML
+  - Numerazione automatica per azienda/anno/sezionale, modificabile in compilazione con controllo unicità,
+    immutabile dopo emissione (D-029)
+  - Migrazioni Alembic additive e reversibili
+  - Procedura PostgreSQL sacrificabile locale a supporto delle verifiche, richiesta PM D-039; no atlas_dev
+    o segreti locali
+  out:
+  - Commit, push, deploy o provisioning AWS senza istruzione PM
+  - Invii SDI reali
+  - Promozione a DONE da parte dell'agente
+acceptance_criteria:
+- 'Test: bozza senza movimenti IVA, emissione con movimenti'
+- Modifica anagrafica dopo emissione non altera PDF/XML rigenerati
+- Numero proposto e conflitti gestiti anche in concorrenza
+- Migrazioni applicate su DB pulito
+- Rapporto in runs/ e consegna in REV per revisione PM
+references:
+- backend/app/modules/invoices/services/invoice_service.py
+- backend/app/modules/invoices/documents/service.py
+- backend/app/db/models/invoice.py
+- docs/ai-context/DECISIONS.md
+- backend/docs/isolated-tests.md
+- docs/ai-context/runs/A15-2026-12-01-codex.md
+- docs/ai-context/runs/A15-2026-12-01-wsl.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore con revisione PM
+authorization:
+  by: PM
+  date: '2026-12-01'
+  source: 'Chat Cowork 2026-12-01: selezione PM dei blocchi di lavoro sul codice'
+  scope: Implementazione nel working tree, senza commit/push/deploy; test su PostgreSQL locale usa-e-getta
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+  resume_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'D-040: Installa docker su wsl ed esegui in quell’ambiente A15'
+assignment:
+  agent: Codex
+  branch: main
+  worktree: /home/tvrsier/projects/Atlas-Fatturazione
+  run_id: A15-2026-12-01-wsl
+review:
+  report: docs/ai-context/runs/A15-2026-12-01-wsl.md
+  state: in attesa di revisione PM
+  verification: 161 test backend passati su PostgreSQL 18.4 isolato; FE 35 test/typecheck/build verificati
+    nella sessione precedente
+  schema_criterion: 'Nessuna migration A15 necessaria: nessun cambio modelli/DDL; bootstrap metadata su
+    PG18 vuoto osservato. Baseline Alembic A8 distinta e non validata.'
+integration: null
+created_on: '2026-12-01'
+updated_on: '2026-12-01'
+history:
+- date: '2026-12-01'
+  actor: PM
+  from: null
+  to: RDY
+  reason: 'Atto PM trascritto da Claude (Cowork): autorizzazione in chat 2026-12-01'
+- date: '2026-12-01'
+  actor: codex
+  from: RDY
+  to: JOB
+  reason: Acquisizione coordinata per emissione, snapshot e numerazione; autorizzazione D-038, nessun
+    accesso DB condiviso.
+- date: '2026-12-01'
+  actor: codex
+  from: JOB
+  to: BLK
+  reason: Implementati emissione/snapshot/IVA e test UI/unitari verdi; verifica PostgreSQL non eseguibile
+    senza runtime locale. Procedura preparata secondo D-039, rapporto A15-2026-12-01-codex.
+- date: '2026-12-01'
+  actor: PM
+  from: BLK
+  to: RDY
+  reason: 'D-040: PM dispone installazione Docker WSL ed esecuzione A15; ripresa esplicitamente autorizzata.'
+- date: '2026-12-01'
+  actor: codex
+  from: RDY
+  to: JOB
+  reason: Acquisizione coordinata in WSL per installazione runtime e verifica PostgreSQL isolata, run
+    A15-2026-12-01-wsl.
+- date: '2026-12-01'
+  actor: codex
+  from: JOB
+  to: REV
+  reason: 'D-040: Docker installato in WSL; suite backend completa 161 passed su PG18.4 isolato, inclusi
+    concorrenza, rollback, snapshot PDF/XML e tenant. Rapporto A15-2026-12-01-wsl; revisione/DONE al PM.'

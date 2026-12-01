@@ -12,3 +12,7 @@ class InvalidInvoiceNumberError(InvoiceDocumentError):
 
 class InvoiceDocumentGenerationError(InvoiceDocumentError):
     pass
+
+
+class AmbiguousInvoiceNumberError(InvoiceDocumentError):
+    """Più fatture attive dell'azienda condividono lo stesso numero (anni o sezionali diversi)."""

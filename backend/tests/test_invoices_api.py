@@ -3,19 +3,24 @@ from __future__ import annotations
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
+from io import BytesIO
+from pypdf import PdfReader
 from typing import Any, Generator, cast
-from uuid import uuid4
+from uuid import UUID, uuid4
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine, event, select  # noqa: E402
+from sqlalchemy import create_engine, delete, func, select
+from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 
 from app.auth import create_access_token  # noqa: E402
 from app.config.settings import get_settings  # noqa: E402
-from app.db.models.invoice import Client, Invoice, InvoiceDocument, InvoicePayment, InvoicePaymentDetails, VatMovement  # noqa: E402
+from app.db.models.invoice import Client, Invoice, InvoiceDocument, InvoicePayment, InvoicePaymentDetails, VatMovement, VatPeriod  # noqa: E402
 from app.db.models.user import AccountType, User, UserPaymentProfile  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -57,23 +62,119 @@ def test_invoice_document_download_regenerates_and_is_tenant_scoped(
     assert hidden.json()["detail"]["code"] == "INVOICE_NOT_FOUND"
 
 
+def test_invoice_document_download_by_id_and_ambiguous_number(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    invoice_payload: dict[str, object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    customer_user: User,
+) -> None:
+    monkeypatch.setattr(settings, "invoice_files_root", tmp_path / "invoices")
+    invoice_payload["invoiceNumber"] = "7"
+    invoice_payload["issueDate"] = "2025-05-15"
+    first = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert first.status_code == 201
+    invoice_payload["issueDate"] = "2026-05-15"
+    second = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert second.status_code == 201
+
+    ambiguous = client.get("/api/v1/invoices/7/pdf", headers=auth_headers)
+    assert ambiguous.status_code == 409
+    assert ambiguous.json()["detail"]["code"] == "AMBIGUOUS_INVOICE_NUMBER"
+
+    by_year = client.get("/api/v1/invoices/7/xml?year=2025", headers=auth_headers)
+    assert by_year.status_code == 200
+    assert by_year.content.startswith(b"<?xml")
+
+    by_id = client.get(f"/api/v1/invoices/id/{second.json()['id']}/pdf", headers=auth_headers)
+    assert by_id.status_code == 200
+    assert by_id.content.startswith(b"%PDF")
+
+    other_token = create_access_token(customer_user.id)
+    hidden = client.get(
+        f"/api/v1/invoices/id/{second.json()['id']}/pdf",
+        headers={"Authorization": f"Bearer {other_token}"},
+    )
+    assert hidden.status_code == 404
+
+
+def test_draft_issue_is_idempotent_and_freezes_document(
+    client: TestClient, auth_headers: dict[str, str], invoice_payload: dict[str, object],
+    db_session: Session, company_user: User, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "invoice_files_root", tmp_path / "invoices")
+    invoice_payload["mode"] = 1
+    invoice_payload["invoiceNumber"] = None
+    created = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert created.status_code == 201
+    invoice_id = created.json()["id"]
+    assert created.json()["issuedAt"] is None
+    assert list(db_session.scalars(select(VatMovement).where(VatMovement.source_invoice_id == invoice_id))) == []
+
+    draft_xml = client.get(f"/api/v1/invoices/id/{invoice_id}/xml", headers=auth_headers).content
+    company_user.company_name = "Company frozen at issue"
+    db_session.commit()
+    issued = client.post(f"/invoices/{invoice_id}/issue", json={}, headers=auth_headers)
+    assert issued.status_code == 200
+    assert issued.json()["status"] == "READY"
+    assert issued.json()["issuedAt"] is not None
+    movement_ids = list(db_session.scalars(select(VatMovement.id).where(VatMovement.source_invoice_id == invoice_id)))
+    assert movement_ids
+    original_xml = client.get(f"/api/v1/invoices/id/{invoice_id}/xml", headers=auth_headers).content
+    assert original_xml != draft_xml and b"Company frozen at issue" in original_xml
+    original_pdf = client.get(f"/api/v1/invoices/id/{invoice_id}/pdf", headers=auth_headers).content
+    original_pdf_text = PdfReader(BytesIO(original_pdf)).pages[0].extract_text()
+    company_user.company_name = "Changed after issue"
+    customer = db_session.get(Client, issued.json()["clientId"])
+    assert customer is not None
+    customer.company_name = "Buyer changed after issue"
+    details = db_session.get(InvoicePaymentDetails, invoice_id)
+    assert details is not None
+    details.beneficiary = "Payment changed after issue"
+    db_session.commit()
+    for path in (tmp_path / "invoices").rglob("*"):
+        if path.suffix in {".xml", ".pdf"}:
+            path.unlink()
+    assert client.get(f"/api/v1/invoices/id/{invoice_id}/xml", headers=auth_headers).content == original_xml
+    regenerated_pdf = client.get(f"/api/v1/invoices/id/{invoice_id}/pdf", headers=auth_headers).content
+    assert PdfReader(BytesIO(regenerated_pdf)).pages[0].extract_text() == original_pdf_text
+    repeated = client.post(f"/invoices/{invoice_id}/issue", json={}, headers=auth_headers)
+    assert repeated.status_code == 200
+    assert list(db_session.scalars(select(VatMovement.id).where(VatMovement.source_invoice_id == invoice_id))) == movement_ids
+    changed = client.post(f"/invoices/{invoice_id}/issue", json={"invoiceNumber": "OTHER"}, headers=auth_headers)
+    assert changed.status_code == 409
+
+
+def test_direct_issue_freezes_snapshot_and_rejects_duplicate_number(
+    client: TestClient, auth_headers: dict[str, str], invoice_payload: dict[str, object],
+    db_session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "invoice_files_root", tmp_path / "invoices")
+    invoice_payload.update({"mode": 0, "invoiceNumber": "42", "invoiceSection": "A"})
+    response = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert response.status_code == 201
+    invoice = db_session.get(Invoice, response.json()["id"])
+    assert invoice is not None
+    assert response.json()["status"] == "READY"
+    assert response.json()["invoiceSection"] == "A"
+    assert "document_snapshot_v1" in invoice.invoice_metadata
+    assert list(db_session.scalars(select(VatMovement).where(VatMovement.source_invoice_id == invoice.id)))
+    repeated = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert repeated.status_code == 409
+    assert repeated.json()["detail"]["code"] == "INVOICE_CONFLICT"
+
+
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
     connection = engine.connect()
-    db = TestingSessionLocal(bind=connection)
     transaction = connection.begin()
-    db.begin_nested()
-
-    @event.listens_for(db, "after_transaction_end")
-    def _restart_savepoint(session: Session, trans) -> None:
-        parent = getattr(trans, "parent", None)
-        if trans.nested and (parent is None or not parent.nested):
-            session.begin_nested()
-
+    # SQLAlchemy 2.x manages a fresh SAVEPOINT for each application transaction.
+    # A service rollback must preserve earlier fixture commits inside the outer test transaction.
+    db = TestingSessionLocal(bind=connection, join_transaction_mode="create_savepoint")
     try:
         yield db
     finally:
-        event.remove(db, "after_transaction_end", _restart_savepoint)
         db.close()
         if transaction.is_active:
             transaction.rollback()
@@ -316,9 +417,8 @@ def test_create_invoice_persists_invoice_client_lines(
             VatMovement.source_invoice_id == invoice.id,
         )
     ).all()
-    assert len(vat_movements) == 1
-    assert vat_movements[0].movement_type == "DEBIT"
-    assert vat_movements[0].vat_amount == invoice.vat_amount
+    # This fixture saves mode=1: a persisted draft has no fiscal movement.
+    assert vat_movements == []
 
 
 def test_create_invoice_save_payment_profile_creates_profile(
@@ -396,6 +496,7 @@ def test_create_invoice_split_payment_does_not_create_vat_debit_movements(
     payload = dict(invoice_payload)
     payload["invoiceNumber"] = "2026-SPLIT-001"
     payload["esigibilitaIva"] = "S"
+    payload["mode"] = 0
 
     response = client.post("/invoices", json=payload, headers=auth_headers)
 
@@ -802,3 +903,149 @@ def test_create_invoice_with_ddt_stores_in_metadata(client: TestClient, db_sessi
     assert persisted.invoice_metadata["ddt"][1]["numero"] == "DDT-2026-002"
     assert persisted.invoice_metadata["ddt"][1]["data"] == "2026-05-11"
     assert persisted.invoice_metadata["ddt"][1]["riferimento_linee"] == [1, 2]
+
+
+@pytest.fixture()
+def committed_lifecycle_company() -> Generator[UUID, None, None]:
+    """Independent commits for real concurrency; never run against DEV or another target."""
+    url = make_url(settings.database_url)
+    if url.host != "127.0.0.1" or url.port != 65432 or url.database != "atlas_test_lifecycle" or url.username != "atlas_test":
+        pytest.skip("Concurrency fixture requires the dedicated loopback test database")
+    company_id = uuid4()
+    with Session(engine) as db:
+        db.add(User(
+            id=company_id, email=f"lifecycle-{company_id}@example.test",
+            account_type=AccountType.azienda, company_name="Frozen company",
+            partita_iva="01234567890", codice_fiscale="01234567890",
+            is_active=True, is_verified=True,
+        ))
+        db.commit()
+    try:
+        yield company_id
+    finally:
+        with Session(engine) as db:
+            # Only synthetic rows belonging to the UUID created by this fixture.
+            db.execute(delete(VatMovement).where(VatMovement.company_id == company_id))
+            db.execute(delete(Invoice).where(Invoice.company_id == company_id))
+            db.execute(delete(VatPeriod).where(VatPeriod.company_id == company_id))
+            db.execute(delete(Client).where(Client.company_id == company_id))
+            db.execute(delete(User).where(User.id == company_id))
+            db.commit()
+
+
+@pytest.mark.parametrize("manual_number", [None, "42"])
+def test_concurrent_number_allocation_and_duplicate_conflict(
+    committed_lifecycle_company: UUID, invoice_payload: dict[str, object], manual_number: str | None,
+) -> None:
+    from fastapi import HTTPException
+    from app.modules.invoices.schemas.api import InvoiceCreateRequest
+    from app.modules.invoices.services.invoice_service import InvoiceService
+
+    invoice_payload.update({"mode": 0, "invoiceNumber": manual_number, "invoiceSection": "RACE"})
+    barrier = Barrier(2)
+
+    def emit() -> str:
+        with Session(engine) as db:
+            user = db.get(User, committed_lifecycle_company)
+            assert user is not None
+            request = InvoiceCreateRequest.model_validate(invoice_payload)
+            barrier.wait(timeout=15)
+            try:
+                return InvoiceService(db).create_invoice(user, request).invoice_number
+            except HTTPException as exc:
+                assert exc.status_code == 409
+                return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(emit) for _ in range(2)]
+        numbers = sorted(future.result(timeout=30) for future in futures)
+    assert numbers == (["1", "2"] if manual_number is None else ["42", "conflict"])
+    expected = 2 if manual_number is None else 1
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Invoice).where(Invoice.company_id == committed_lifecycle_company)) == expected
+        assert db.scalar(select(func.count()).select_from(VatMovement).where(VatMovement.company_id == committed_lifecycle_company)) == expected
+
+
+def test_concurrent_issue_does_not_duplicate_snapshot_or_vat(
+    committed_lifecycle_company: UUID, invoice_payload: dict[str, object],
+) -> None:
+    from app.modules.invoices.schemas.api import InvoiceCreateRequest, InvoiceRead
+    from app.modules.invoices.services.invoice_service import InvoiceService
+
+    invoice_payload.update({"mode": 1, "invoiceNumber": "42"})
+    with Session(engine) as db:
+        user = db.get(User, committed_lifecycle_company)
+        assert user is not None
+        draft = InvoiceService(db).create_invoice(user, InvoiceCreateRequest.model_validate(invoice_payload))
+    invoice_id = UUID(draft.id)
+    barrier = Barrier(2)
+
+    def issue() -> InvoiceRead:
+        with Session(engine) as db:
+            user = db.get(User, committed_lifecycle_company)
+            assert user is not None
+            barrier.wait(timeout=15)
+            return InvoiceService(db).issue_invoice(user, invoice_id)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(issue) for _ in range(2)]
+        responses = [future.result(timeout=30) for future in futures]
+    assert all(response.id == draft.id and response.status == "READY" for response in responses)
+    assert responses[0].issued_at is not None and responses[0].issued_at == responses[1].issued_at
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(VatMovement).where(VatMovement.source_invoice_id == invoice_id)) == 1
+        invoice = db.get(Invoice, invoice_id)
+        assert invoice is not None and "document_snapshot_v1" in invoice.invoice_metadata
+
+
+def test_issue_failure_rolls_back_status_snapshot_number_and_vat(
+    committed_lifecycle_company: UUID, invoice_payload: dict[str, object], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.modules.invoices.schemas.api import InvoiceCreateRequest
+    from app.modules.invoices.services.invoice_service import InvoiceService
+    from app.modules.invoices.domain.enums import InvoiceStatus
+    from app.modules.vat.services.vat_movement_service import VatMovementService
+
+    invoice_payload.update({"mode": 1, "invoiceNumber": "42"})
+    with Session(engine) as db:
+        user = db.get(User, committed_lifecycle_company)
+        assert user is not None
+        draft = InvoiceService(db).create_invoice(user, InvoiceCreateRequest.model_validate(invoice_payload))
+    invoice_id = UUID(draft.id)
+
+    def fail_ledger(self: VatMovementService, invoice_id: UUID) -> list[VatMovement]:
+        raise ValueError("Injected ledger failure")
+
+    monkeypatch.setattr(VatMovementService, "create_from_active_invoice", fail_ledger)
+    with Session(engine) as db:
+        user = db.get(User, committed_lifecycle_company)
+        assert user is not None
+        with pytest.raises(ValueError, match="Injected ledger failure"):
+            InvoiceService(db).issue_invoice(user, invoice_id, invoice_number="43")
+    with Session(engine) as db:
+        invoice = db.get(Invoice, invoice_id)
+        assert invoice is not None and invoice.status == InvoiceStatus.DRAFT
+        assert invoice.invoice_number == "42" and invoice.issued_at is None
+        assert "document_snapshot_v1" not in invoice.invoice_metadata
+        assert db.scalar(select(func.count()).select_from(VatMovement).where(VatMovement.source_invoice_id == invoice_id)) == 0
+
+
+
+def test_issue_rejects_another_tenant_without_changing_draft(
+    client: TestClient, auth_headers: dict[str, str], invoice_payload: dict[str, object],
+    customer_user: User, db_session: Session,
+) -> None:
+    from app.modules.invoices.domain.enums import InvoiceStatus
+
+    invoice_payload["mode"] = 1
+    created = client.post("/invoices", json=invoice_payload, headers=auth_headers)
+    assert created.status_code == 201
+    invoice_id = UUID(created.json()["id"])
+    response = client.post(
+        f"/invoices/{invoice_id}/issue", json={},
+        headers={"Authorization": f"Bearer {create_access_token(customer_user.id)}"},
+    )
+    assert response.status_code == 404
+    invoice = db_session.get(Invoice, invoice_id)
+    assert invoice is not None and invoice.status == InvoiceStatus.DRAFT
+    assert invoice.issued_at is None and "document_snapshot_v1" not in invoice.invoice_metadata

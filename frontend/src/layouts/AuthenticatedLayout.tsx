@@ -169,7 +169,7 @@ const AuthenticatedLayout = () => {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center translate-y-0">
                 <Building2 className="h-4 w-4 shrink-0" />
               </span>
-              <span className="max-w-[120px] truncate text-xs">{String(user.companyName ?? user.company ?? "")}</span>
+              <span className="max-w-[120px] truncate text-xs">{String(user?.companyName ?? user?.company ?? "")}</span>
             </Button>
             {/* Notifications */}
             <Button variant="ghost" size="icon" className="relative">
@@ -200,8 +200,8 @@ const AuthenticatedLayout = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <div className="px-3 py-2">
-                  <p className="text-sm font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
+                  <p className="text-sm font-medium">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground">{user?.email}</p>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate("/settings")}>

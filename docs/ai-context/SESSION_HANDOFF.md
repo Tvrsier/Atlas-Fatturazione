@@ -1,5 +1,132 @@
 # Session handoff — Atlas, workspace WSL
 
+## Stato complessivo corrente — 2026-12-01, dopo verifica A15 in WSL
+
+- Contesto AI/policy/backlog recuperati; entrambe le workdir autorizzate (D-024).
+- Lavoro Claude recuperato e sincronizzato Windows/WSL (D-037), originali e mappa ID
+  decisionali conservati. D-038 autorizza lo sviluppo dell'intero backlog, senza inventare
+  requisiti o dichiarare dipendenze/accettazioni soddisfatte.
+- Codice Claude presente: download per UUID e ambiguità per numero, etichette stato corrette,
+  strict TypeScript e correzioni lint. A5/A14 restano REV, non approvati o integrati dal PM.
+- A15 implementato: emissione bozze desktop/mobile, snapshot PDF/XML, IVA solo all'emissione,
+  numerazione e conflitti, retry emissione idempotente. **A15 REV**, blocco Docker rimosso.
+- Docker Engine 29.10.1/Compose v5.8.1 installati e daemon attivo in Ubuntu WSL; PostgreSQL 18.4
+  isolato usato per test, poi container/rete sacrificabili rimossi. Nessun Docker Desktop Windows.
+- Verifiche attuali WSL: **161 test backend passati**, inclusi concorrenza, rollback,
+  cache bozza/emessa, snapshot XML e testo PDF dopo variazione anagrafiche/pagamento, tenant.
+  Frontend precedente, stesso codice applicativo: 35 test/typecheck/build PASS, lint 0 errori
+  e 9 warning preesistenti; non rieseguito in WSL in questa run.
+- Backlog: 3 REV, 10 RDY, 0 JOB, 15 BLK, 10 TODO, 0 DONE. Nessun task DONE; revisione e integrazione restano del PM.
+- A8 (nuova baseline Alembic) resta RDY, non implementato o validato: A15 ha usato metadata
+  JSONB già esistenti, nessuna nuova migration necessaria. Non confondere bootstrap metadata
+  con applicazione di migrazioni. A16/A17, Fake SDI stateful, Cognito/tenancy/deleghe,
+  qualificazione SDI e readiness AWS restano da realizzare nei rispettivi perimetri.
+- Git: Windows main/f169e13, WSL main/d1c63d5; file aggiornati allineati ma storie Git diverse,
+  working tree non puliti e nessun commit/push/deploy. `.env`, atlas_dev e AWS non toccati.
+
+Rapporti: [sincronizzazione](runs/workspace-sync-2026-12-01.md),
+[A15 implementazione e blocco iniziale](runs/A15-2026-12-01-codex.md),
+[A15 verifica WSL](runs/A15-2026-12-01-wsl.md). Le sezioni sotto sono snapshot precedenti:
+non sostituiscono questo riepilogo. Nessuna certificazione di prontezza alla produzione.
+
+
+## Consegna corrente — A15 e ambiente di test, 2026-12-01
+
+Autorizzazione generale D-038 registrata su tutti i task; i blocchi di requisiti/dipendenze
+non sono stati dichiarati risolti. A15 è ora BLK per assenza del runtime PostgreSQL locale:
+codice emissione/snapshot/numerazione/IVA e interfaccia implementati, prove DB ancora mancanti.
+Procedura sacrificabile preparata per D-039; nessun container, migrazione o DB condiviso toccato.
+16 test unitari backend e 35 frontend verdi; typecheck/build FE PASS, lint 0 errori/9 warning.
+Nessun JOB o DONE attuale; i riepiloghi sotto sono storici. Backlog corrente: 16 BLK, 10 RDY, 2 REV, 10 TODO.
+File di codice e documentazione allineati Windows/WSL; ambienti e storie Git restano separati.
+Dettagli e limiti nel [rapporto A15](runs/A15-2026-12-01-codex.md).
+
+
+## Sviluppo corrente — D-038, 2026-12-01
+
+PM autorizza l’intero backlog per completare il codice. Autorizzazione generale registrata
+nei task senza cancellare fonti, stati o blocchi precedenti. TODO indipendenti di analisi/specifica
+portati a RDY per atto PM; dipendenze/informazioni mancanti non dichiarate complete.
+A15 acquisito JOB da Codex, run A15-2026-12-01-codex; nessun altro claim o DONE.
+Workspace Windows per lavoro condiviso, WSL per verifiche isolate; file modificati allineati.
+Prima verticale: emissione, snapshot, numerazione e IVA delle sole fatture emesse.
+Nessun accesso .env, DB condiviso, AWS o invio reale autorizzato per effetto del solo backlog.
+I riepiloghi sottostanti descrivono gli stati delle sessioni precedenti.
+
+
+## Handoff corrente — 2026-12-01, Europe/Rome
+
+Coordinatore/scrittore unico: agente principale della chat Atlas. Fonte: PM «Sincronizza il
+lavoro di Claude», D-037. Workspace corrente Windows; anche WSL autorizzato (D-024).
+Sincronizzati codice Claude e contesto documentale con fusione a tre vie dalla base f169e13.
+HEAD restano Windows f169e13 e WSL d1c63d5: nessun merge Git/commit/push effettuato.
+
+Backlog unificato: 38 task, 15 TODO, 15 BLK, 6 RDY, 2 REV; nessun JOB o DONE.
+A5/A14 REV con rapporto Claude; A13 TODO, A15–A17 RDY da fonte Cowork. A7/A8/A9
+mantengono autorizzazioni/storia WSL e finestra storica del 27 ottobre, non ripianificata.
+Nessun claim, transizione o sviluppo autonomo per effetto della sincronizzazione.
+
+Decisioni Claude rimappate da D-012–D-023 a D-025–D-036, riferimenti aggiornati;
+D-012–D-015 WSL preservati, D-024 comune, D-037 sincronizzazione. Gli originali sono
+archiviati e la corrispondenza è nel [rapporto](runs/workspace-sync-2026-12-01.md).
+I risultati test/build di Claude restano risultati riportati, non rieseguiti in questa sessione.
+Nessun `.env`, virtualenv, node_modules, `.git`, configurazione IDE o ZIP copiato.
+Nessuna migrazione, accesso DB/AWS, invio reale o commit/push eseguito.
+
+Da revisionare prima di nuove esecuzioni: A5 conserva descrizione/scope documentali mentre
+la sua autorizzazione/rapporto descrivono interventi sulla toolchain; A14 dipende da A5 ancora
+REV. La fonte Cowork li raggruppa ma non formalizza nel campo dipendenze una deroga DONE.
+Sono incongruenze preesistenti conservate, non autorizzazioni aggiunte dalla sincronizzazione.
+Gli ADR C1–C10 vanno dettagliati alla luce delle risposte D-025–D-034.
+
+## Snapshot precedenti — storico
+
+## Workspace autorizzati — decisione PM del 2026-12-01 (D-024)
+
+Sono autorevoli entrambi i workspace: `E:\Projects\Atlas-Fatturazione` (Windows) e
+`/home/tvrsier/projects/Atlas-Fatturazione` (WSL). La decisione sostituisce il precedente
+vincolo di esclusività WSL e il divieto di usare la copia Windows; WSL resta valido.
+Per la chat corrente è selezionato il workspace Windows, dove sono presenti gli avanzamenti
+Claude da revisionare. Prima di ogni attività verificare percorso reale, root Git, branch,
+HEAD e working tree; non assumere copie sincronizzate né trasferire modifiche automaticamente.
+Il cambio di workspace non autorizza nuovi task, accessi DB/AWS, lettura di `.env`, commit o push.
+
+### Stato operativo verificato il 2026-12-01
+
+Coordinatore/scrittore unico di questo aggiornamento: agente principale della chat Atlas.
+Windows su main/HEAD f169e13 contiene modifiche non committate backend/frontend, task A13–A17
+e rapporti Claude del 1 dicembre. La revisione richiesta è ancora da completare.
+WSL su main/HEAD d1c63d5 non contiene questi avanzamenti. Nessuna equivalenza fra gli stati
+backlog delle due copie è stata verificata. Collisioni D-012–D-015 da riconciliare prima di merge.
+Questo aggiornamento modifica solo istruzioni e documentazione sui workspace; nessun codice,
+task, segreto, database, infrastruttura o commit modificato. Conservare tutte le modifiche pregresse.
+
+## Handoff precedente — storico, non stato operativo attuale
+
+
+## Workspace autorizzati — decisione PM del 2026-12-01 (D-024)
+
+Sono autorevoli entrambi i workspace: `E:\Projects\Atlas-Fatturazione` (Windows) e
+`/home/tvrsier/projects/Atlas-Fatturazione` (WSL). La decisione sostituisce il precedente
+vincolo di esclusività WSL e il divieto di usare la copia Windows; WSL resta valido.
+Per la chat corrente è selezionato il workspace Windows, dove sono presenti gli avanzamenti
+Claude da revisionare. Prima di ogni attività verificare percorso reale, root Git, branch,
+HEAD e working tree; non assumere copie sincronizzate né trasferire modifiche automaticamente.
+Il cambio di workspace non autorizza nuovi task, accessi DB/AWS, lettura di `.env`, commit o push.
+
+### Stato operativo verificato il 2026-12-01
+
+Coordinatore/scrittore unico di questo aggiornamento: agente principale della chat Atlas.
+Windows su main/HEAD f169e13 contiene modifiche non committate backend/frontend, task A13–A17
+e rapporti Claude del 1 dicembre. La revisione richiesta è ancora da completare.
+WSL su main/HEAD d1c63d5 non contiene questi avanzamenti. Nessuna equivalenza fra gli stati
+backlog delle due copie è stata verificata. Collisioni D-012–D-015 da riconciliare prima di merge.
+Questo aggiornamento modifica solo istruzioni e documentazione sui workspace; nessun codice,
+task, segreto, database, infrastruttura o commit modificato. Conservare tutte le modifiche pregresse.
+
+## Handoff precedente — storico, non stato operativo attuale
+
+
 - Data: 2026-10-26, Europe/Rome.
 - Coordinatore unico: agente principale della chat Atlas, pianificazione notturna A7/A8/A9 per disposizione PM.
 - Workspace: `/home/tvrsier/projects/Atlas-Fatturazione`, FrostForge WSL2 Ubuntu 26.04 LTS.

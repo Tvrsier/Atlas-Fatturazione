@@ -214,13 +214,29 @@ export async function apiPostWithHeaders<T = unknown>(
   });
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface InvoiceDocumentTarget {
+  /** Identificativo univoco della fattura: preferito, evita ambiguità fra anni e sezionali. */
+  id?: string;
+  /** Numero fattura: usato per il nome file e come fallback legacy se manca l'id. */
+  number: string;
+}
+
+export function buildInvoiceDocumentPath(target: InvoiceDocumentTarget, documentType: InvoiceDocumentType): string {
+  if (target.id && UUID_PATTERN.test(target.id)) {
+    return `/api/v1/invoices/id/${target.id}/${documentType}`;
+  }
+  return `/api/v1/invoices/${encodeURIComponent(target.number)}/${documentType}`;
+}
+
 export async function downloadInvoiceDocument(
-  invoiceNumber: string,
+  target: InvoiceDocumentTarget,
   documentType: InvoiceDocumentType,
   token?: string
 ): Promise<Response> {
-  const encodedInvoiceNumber = encodeURIComponent(invoiceNumber);
-  const endpointPath = `/api/v1/invoices/${encodedInvoiceNumber}/${documentType}`;
+  const invoiceNumber = target.number;
+  const endpointPath = buildInvoiceDocumentPath(target, documentType);
 
   if (IS_MOCK) {
     return new Response(new Blob([`Mock ${documentType.toUpperCase()} document`]), {

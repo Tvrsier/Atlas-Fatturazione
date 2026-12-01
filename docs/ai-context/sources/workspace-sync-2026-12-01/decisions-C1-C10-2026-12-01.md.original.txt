@@ -1,0 +1,31 @@
+# Rapporto — Raccolta decisioni PM C1–C10
+
+- Task: C1–C10 (discussione decisionale). Run ID: decisions-C1-C10-2026-12-01.
+- Agente: Claude (Cowork). Autorizzazione: richiesta PM in chat 2026-12-01 («Partiamo dai punti C1 to C10»).
+- Branch: `main`; commit iniziale `f169e13`; finale: non committato.
+- Scope: solo documentazione. File modificati: `DECISIONS.md` (D-012–D-021), questo rapporto.
+- Stato task: invariati (TODO). Nessuna promozione RDY/DONE; gli ADR di dettaglio restano da redigere.
+- Nessuna modifica applicativa, DB, AWS, segreti; nessun test eseguito.
+
+## Sintesi delle risposte PM
+Vedi D-012–D-021 in [DECISIONS.md](../DECISIONS.md).
+
+## Tensioni e rischi da tenere visibili (analisi dell'agente, non decisioni)
+1. **Perimetro ampio vs percorso critico**: tutti i TD, tutti i regimi, FPA12, passive e IVA al
+   primo rilascio, con accreditamento SDI non avviato (D-017). Proposta: rilasci interni a fasi
+   (verticale TD01/FPR12 → TD04 → passive/IVA → altri TD → FPA12) senza ridurre il perimetro finale.
+2. **FPA12**: per la PA è richiesta di norma la firma digitale del file e dati specifici
+   (es. CIG/CUP, scissione pagamenti) — da confermare in B1/B2; impatta C6 (certificati di firma).
+3. **Passive via canale proprio**: ricevere le passive richiede anche il servizio SDICoop Ricezione
+   e la comunicazione del codice destinatario alle aziende; da includere nell'accreditamento.
+4. **Budget < 200 €/mese con 5k–50k doc/mese e RPO 5 min**: plausibile con DB gestito piccolo e PITR
+   e Lambda a consumo; da verificare con stima (B5). Il conservatore esterno (D-019) ha costi propri.
+5. **Deleghe (D-013)**: serve un'entità Studio con deleghe azienda→studio e assegnazione
+   collaboratori→aziende; il modello dati attuale (company_id = users.id) va migrato.
+6. **Scarto SDI (D-015)**: serve una mappa codici errore SDI → «sistema»/«utente» da B2.
+7. **Doppio lato dati**: «fattura conservata mai persa» (D-020) implica che l'invio al conservatore
+   sia confermato e tracciato prima di considerare chiuso il ciclo.
+
+## Prossimi passi proposti
+ADR C2/C3 (tenancy, Cognito), matrice lifecycle C4/C5, avvio pratica accreditamento (C6/B3),
+scelta conservatore (C8), stima costi AWS (C9/B5). Il PM decide quali portare a RDY.

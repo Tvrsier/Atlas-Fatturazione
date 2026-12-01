@@ -1,6 +1,6 @@
 # Registro decisioni
 
-Aggiornato: 2026-10-26. Fonte conversazionale: chat corrente Atlas, messaggi PM sull'architettura
+Aggiornato: 2026-12-01 dopo sincronizzazione D-037; baseline 2026-10-26. Fonte conversazionale: chat corrente Atlas, messaggi PM sull'architettura
 SDI e sull'approvazione della ricostruzione. Non è disponibile un permalink stabile: non ne viene
 inventato uno. Le analisi dell'assistente sono fonti secondarie.
 
@@ -25,11 +25,39 @@ inventato uno. Le analisi dell'assistente sono fonti secondarie.
 
 | D-015 | Piano notturno 26–27 ottobre 2026: LIGHT 1 A7 consolidamento DEV, HEAVY A8 nuova baseline, LIGHT 2 A9 progettazione Fake SDI | Messaggio PM del 2026-10-26. Finestra 27 ottobre 00:00–08:00 Europe/Rome. A7/A9 TODO→RDY, complessità LIGHT; A8 resta RDY/HEAVY secondo D-014. A7 solo runbook/evidenze/checklist senza DB o .env; A9 solo progetto, scelte aperte restano proposte. Nessuna dipendenza reciproca, nessuna esecuzione ora, scheduler o parallelismo implicitamente autorizzati. Riserva quota 40%, revisione umana, nessun DONE/commit/push automatico |
 
+| D-024 | Windows `E:\Projects\Atlas-Fatturazione` e WSL `/home/tvrsier/projects/Atlas-Fatturazione` entrambi autorevoli | PM, chat del 2026-12-01: «rendi autorevole anche la workdir originale». Superata l’esclusività WSL; selezionato Windows per la revisione Claude corrente. Verificare sempre percorso/root Git/branch/HEAD/stato; nessuna sincronizzazione automatica, autorizzazione implementativa o accesso a segreti/DB/AWS impliciti |
+
+| D-025 | C1 — Target primo rilascio: studi commercialisti (pilota già aderente) che registrano e gestiscono gli account delle aziende clienti, con regimi fiscali diversi. Tutti i TipoDocumento previsti; emissione FPR12 (B2B e B2C) principale, FPA12 da gestire; fatture passive e liquidazione IVA incluse | PM (Giacomo), chat Cowork 2026-12-01. Il perimetro fiscale effettivo di ogni TD/regime richiede comunque B1/B2; nessuna conformità dichiarata |
+| D-026 | C2 — Tenancy: tenant = azienda (P.IVA/CF); lo studio opera tramite deleghe concesse dall'azienda. Ruoli: titolare studio, collaboratore studio, titolare azienda cliente | PM, chat 2026-12-01. Matrice permessi di dettaglio e assegnazione collaboratori→aziende da formalizzare nell'ADR C2. Sostituisce il modello attuale azienda=utente |
+| D-027 | C3 — Autenticazione definitiva con AWS Cognito; MFA obbligatoria per utenti studio, opzionale per utenti azienda | PM, chat 2026-12-01. DEV KatanaLab: modalità di sviluppo da definire nell'ADR (pool Cognito DEV o equivalente) |
+| D-028 | C4 — Congelamento all'emissione: bozza modificabile; all'emissione numero, snapshot dati/PDF/XML e accodamento invio; dopo, solo documenti di variazione. Scarto SDI: distinguere errori di generazione (sistema) da errori di compilazione (utente); nel secondo caso è l'utente a correggere | PM, chat 2026-12-01. Classificazione codici errore SDI e regole su numero/data in reinvio da ricavare da B1/B2 |
+| D-029 | C5 — Numerazione automatica per azienda/anno/sezionale, modificabile dall'utente durante la compilazione (con controllo di unicità); immutabile dopo l'emissione. Sezionali configurabili | PM, chat 2026-12-01 (chiarimento: «in fase di compilazione») |
+| D-030 | C6 — Canale SDI proprio, titolare Atlas (entità distinta da Piksel). Accreditamento non avviato | PM, chat 2026-12-01. Accreditamento SDICoop trasmissione/ricezione è percorso critico per il rilascio con invii reali |
+| D-031 | C7 — Passive anomale (destinatario non corrispondente, duplicati, date incoerenti) in coda «Da verificare»; non entrano in IVA finché non confermate | PM, chat 2026-12-01 |
+| D-032 | C8 — Conservazione a norma tramite conservatore esterno qualificato integrato; Atlas resta archivio operativo. Cessazione: export completo + periodo di sola lettura, poi cancellazione/anonimizzazione secondo obblighi (B4) | PM, chat 2026-12-01. Fornitore e durata periodo da definire |
+| D-033 | C9 — Volumi primo anno 5.000–50.000 documenti/mese; disponibilità best effort; budget AWS PROD < 200 €/mese; RPO 5 min / RTO 4 h nel primo anno; incidenti gestiti dal team Atlas in orario lavorativo. Vincolo: una fattura conservata non deve mai andare persa; migrazione successiva verso infrastruttura con perdita quasi nulla | PM, chat 2026-12-01. Integra D-007/D-008 senza modificarle |
+| D-034 | C10 — Invii incerti: lo studio vede lo stato «Incerto» e può riconciliare; ritrasmissione solo dopo verifica; supporto Atlas per casi tecnici; audit completo | PM, chat 2026-12-01 |
+| D-035 | Accreditamento SDI (C6/D-030) subordinato all'apertura della P.IVA di Atlas: preparazione da dicembre 2026, apertura prevista indicativamente gennaio 2027. Backlog: aggiunto A13 Terraform PROD AWS (TODO) | PM, chat 2026-12-01. Fino ad allora invii solo simulati (D-009); date indicative, non impegni |
+| D-036 | KatanaLab (server Linux di proprietà del PM, nella tailnet) utilizzabile liberamente dagli agenti per DEV/integrazione; supera il limite D-011 per l'accesso a KatanaLab | PM, chat 2026-12-01. Il 2026-12-01 la VM Cowork non raggiunge la tailnet (Network unreachable): test eseguiti su PostgreSQL locale usa-e-getta |
+| D-037 | Sincronizzare il lavoro Claude fra Windows e WSL preservando gli avanzamenti di entrambe | PM, chat del 2026-12-01: «Sincronizza il lavoro di Claude». Fusione dei file e riconciliazione degli ID; nessun avvio task, commit/push, migrazione o operazione DB/AWS incluso |
+
+| D-038 | Autorizzazione PM all’intero backlog per accelerare e completare il codice | PM, chat del 2026-12-01: «autorizzo l’intero backlog per terminare il codice». Copre sviluppo e verifiche isolate; non equivale a decisioni mancanti inventate, DONE, deploy, invii SDI reali, uso dei segreti o modifiche ai database condivisi. Le dipendenze documentali possono essere analizzate nello stesso percorso; i blocchi effettivi restano espliciti |
+
+| D-039 | Preparare una procedura PostgreSQL locale riproducibile perché non esiste ancora un target test isolato | Risposta PM del 2026-12-01 alla domanda sui test DB: «Non ancora: prepara una procedura locale riproducibile». Preparati Compose/runner per PostgreSQL sacrificabile locale; Docker è scelta tecnica di questa procedura, non nuova infrastruttura PROD. Nessun avvio o installazione runtime eseguito |
+
+| D-040 | Installare Docker in WSL ed eseguire A15 in quell’ambiente | PM, chat del 2026-12-01: «Installa docker su wsl ed esegui in quell’ambiente A15». Disposto sblocco BLK→RDY e successiva acquisizione; autorizzate installazione locale e verifiche su PostgreSQL sacrificabile. Restano esclusi atlas_dev, .env, AWS, invii reali, commit/push e DONE automatico |
+
+| D-041 | Committare e pubblicare il lavoro attuale, poi procedere con i prossimi passi | PM, chat del 2026-12-01: «Ok, commita e pusha pure il lavoro attuale poi procedi con i prossimi passi». Autorizzati commit/push del checkpoint verificato e prosecuzione da A8 su target temporaneo isolato; superati i limiti della sola sessione di pianificazione e la finestra notturna storica per questo avvio. Nessun DONE, deploy, invio reale o accesso a atlas_dev/.env implicito |
+
 Le [policy correnti](ENGINEERING_POLICY.md) sono preservate, ma non provano implementazione.
 
-## Decisioni mancanti C
+## Decisioni C — indirizzi ricevuti, dettagli ancora aperti
 
 ID conservati dal [readiness assessment](sources/documentation-readiness-assessment.md).
+Le risposte PM raccolte da Claude sono importate come D-025–D-034; D-035 riguarda
+accreditamento/Terraform e D-036 KatanaLab. Fonti: rapporti Cowork, non verifiche live di
+questa sincronizzazione. Le domande sotto descrivono gli aspetti da dettagliare negli ADR,
+non riaprono le scelte già registrate. Nessun task C è dichiarato DONE per questo import.
 Restano **aperte** per gli aspetti sotto; le scelte già approvate sono sottratte esplicitamente
 dalle domande residue. In particolare C9 è parzialmente definita da D-007/D-008, non chiusa.
 
@@ -80,3 +108,21 @@ A7 e non autorizzano accessi all'ambiente DEV o lettura di backend/.env in quest
 La validazione live futura di A8 richiede target temporaneo sicuro e identificato; l'autorizzazione
 non comprende creare nuovi account/segreti o infrastruttura senza ulteriori permessi. Il lavoro
 statico può procedere nella futura JOB anche se il live va bloccato. REV non sostituisce DONE PM.
+
+## Divergenza fra copie rilevata il 2026-12-01
+
+Windows: HEAD f169e13, modifiche applicative/documentali non committate e nuovi task/rapporti
+Claude. WSL: HEAD d1c63d5, working tree pulito prima di questo aggiornamento documentale.
+Gli ID D-012–D-015 designano decisioni diverse nelle due copie: prima di un futuro merge occorre
+riconciliarli preservando fonti e riferimenti. Nessuna rinumerazione o fusione eseguita qui.
+D-024 identifica la stessa nuova decisione in entrambe le copie; non importa le altre decisioni.
+
+## Riconciliazione eseguita — 2026-12-01
+
+La divergenza descritta sopra è lo stato osservato prima della sincronizzazione. D-037 ne
+autorizza la fusione: gli ID WSL D-012–D-015 e il comune D-024 sono preservati;
+le decisioni Claude originariamente D-012–D-023 sono ora D-025–D-036, con riferimenti aggiornati.
+La rinumerazione non cambia contenuto, fonte o stato di approvazione delle decisioni.
+Gli originali e la tabella completa sono nel [rapporto di sincronizzazione](runs/workspace-sync-2026-12-01.md).
+D-036 registra l'autorizzazione KatanaLab riportata da Claude; non è stata usata per collegarsi
+qui né autorizza implicitamente a leggere `.env`. I limiti specifici di A8 su atlas_dev restano.

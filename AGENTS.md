@@ -5,10 +5,10 @@
   [policy integrale](docs/ai-context/ENGINEERING_POLICY.md),
   [handoff](docs/ai-context/SESSION_HANDOFF.md) e gli AGENTS.md dei componenti interessati.
 - La policy integrale conserva tutte le regole della precedente root e resta applicabile.
-- Workspace autorevole: `/home/tvrsier/projects/Atlas-Fatturazione` in WSL2 Ubuntu su FrostForge;
-  backend `backend/`, virtualenv `backend/.venv`, gestione `uv` e PyCharm WSL.
-- Verifica il percorso prima dei comandi. Non usare la vecchia copia Windows come fallback;
-  se WSL non è accessibile, fermati e segnala il problema.
+- Workspace autorevoli: `E:\Projects\Atlas-Fatturazione` (Windows) e
+  `/home/tvrsier/projects/Atlas-Fatturazione` (WSL), per decisione PM D-024 del 2026-12-01.
+- Verifica percorso reale, root Git, branch, HEAD e working tree prima dei comandi.
+  Le copie possono divergere: usa quella selezionata per il task senza sincronizzazioni automatiche.
 - Non leggere, stampare, modificare o versionare `backend/.env` senza autorizzazione PM esplicita,
   neppure caricandolo implicitamente tramite l'applicazione durante attività documentali.
 - Verifica codice, contratti e stato Git; non dedurre approvazioni dal codice.

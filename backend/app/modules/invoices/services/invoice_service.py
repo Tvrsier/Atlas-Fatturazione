@@ -13,6 +13,7 @@ from typing import Optional, cast
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config.settings import get_settings
@@ -21,6 +22,8 @@ from app.db.models.user import User, UserPaymentProfile
 from app.modules.invoices.domain.enums import ClientType, EsigibilitaIVA, InvoiceStatus, NatureCode, PaymentMethod, PaymentStatus
 from app.modules.invoices.schemas.api import ClientRead, ClientsListResponse, InvoiceAttachmentPayload, InvoiceClientPayload, InvoiceClientType, InvoiceCreateRequest, InvoiceDocumentPayload, InvoiceLinePayload, InvoiceRead, InvoicesListResponse
 from app.modules.invoices.schemas.payment import PaymentDetailsPayload
+from app.modules.invoices.documents.service import InvoiceDocumentService
+from app.modules.invoices.services.numbering import next_invoice_number
 from app.modules.vat.services.vat_movement_service import VatMovementService
 
 TWOPLACES = Decimal("0.01")
@@ -84,6 +87,11 @@ class InvoiceService:
         now = datetime.now(timezone.utc) if test_mode else None
         written_files: list[Path] = []
         try:
+            if not test_mode:
+                self._lock_company(current_user.id)
+            number = payload.invoice_number or self._next_number(
+                current_user.id, payload.issue_date.year, payload.invoice_section
+            )
             client = self._resolve_or_create_client(current_user, payload.client, test_mode=test_mode)
             test_invoice_id = uuid4() if test_mode else None
 
@@ -92,9 +100,9 @@ class InvoiceService:
                 company_id=current_user.id,
                 customer_id=client.id,
                 client_id=client.id,
-                invoice_number=payload.invoice_number,
+                invoice_number=number,
                 invoice_year=payload.issue_date.year,
-                invoice_section="",
+                invoice_section=payload.invoice_section,
                 document_type=payload.document_type,
                 status=InvoiceStatus.DRAFT if payload.mode == 1 else InvoiceStatus.READY,
                 issue_date=payload.issue_date,
@@ -109,6 +117,7 @@ class InvoiceService:
                 rounding_amount=ZERO,
                 invoice_metadata=invoice_metadata,
                 esigibilita_iva=payload.esigibilita_iva,
+                issued_at=datetime.now(timezone.utc) if payload.mode == 0 else None,
             )
             if test_mode:
                 invoice.id = cast(UUID, test_invoice_id)
@@ -179,8 +188,9 @@ class InvoiceService:
                 self.db.add_all(documents)
                 self.db.flush()
 
-                vat_movement_service = VatMovementService(self.db)
-                vat_movement_service.create_from_active_invoice(invoice_uuid)
+                if invoice.status == InvoiceStatus.READY:
+                    InvoiceDocumentService(self.db).capture_snapshot(invoice_uuid)
+                    VatMovementService(self.db).create_from_active_invoice(invoice_uuid)
 
                 self.db.commit()
                 self.db.refresh(invoice)
@@ -201,6 +211,13 @@ class InvoiceService:
                 self._cleanup_files(written_files)
 
             return InvoiceRead.model_validate(self._serialize_invoice(invoice, client, lines, vat_summaries, attachments, documents, payment_details))
+        except IntegrityError as exc:
+            self.db.rollback()
+            self._cleanup_files(written_files)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "INVOICE_CONFLICT", "message": "Invoice conflicts with existing data"},
+            ) from exc
         except HTTPException:
             self.db.rollback()
             self._cleanup_files(written_files)
@@ -209,6 +226,87 @@ class InvoiceService:
             self.db.rollback()
             self._cleanup_files(written_files)
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"message": str(exc)}) from exc
+        except Exception:
+            self.db.rollback()
+            self._cleanup_files(written_files)
+            raise
+
+    def _lock_company(self, company_id: UUID) -> None:
+        # All creation/issuance paths acquire this lock before the invoice lock.
+        # PostgreSQL READ COMMITTED then observes previously committed allocations.
+        self.db.execute(select(User.id).where(User.id == company_id).with_for_update())
+
+    def _next_number(self, company_id: UUID, year: int, section: str) -> str:
+        numbers = self.db.scalars(
+            select(Invoice.invoice_number).where(
+                Invoice.company_id == company_id,
+                Invoice.invoice_year == year,
+                func.coalesce(Invoice.invoice_section, "") == section,
+                Invoice.deleted_at.is_(None),
+            )
+        )
+        try:
+            return next_invoice_number(numbers)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=409, detail={"code": "INVOICE_NUMBERING_EXHAUSTED"},
+            ) from exc
+
+    def issue_invoice(
+        self, current_user: User, invoice_id: UUID, *,
+        invoice_number: str | None = None, invoice_section: str | None = None,
+    ) -> InvoiceRead:
+        self._ensure_user_can_issue(current_user)
+        try:
+            self._lock_company(current_user.id)
+            invoice = self.db.scalar(
+                select(Invoice).where(
+                    Invoice.id == invoice_id, Invoice.company_id == current_user.id,
+                    Invoice.deleted_at.is_(None),
+                ).with_for_update()
+            )
+            if invoice is None:
+                raise HTTPException(status_code=404, detail={"code": "INVOICE_NOT_FOUND"})
+            if invoice.status != InvoiceStatus.DRAFT:
+                same_number = invoice_number is None or invoice_number == invoice.invoice_number
+                same_section = invoice_section is None or invoice_section == (invoice.invoice_section or "")
+                if invoice.status in {InvoiceStatus.READY, InvoiceStatus.ISSUED} and same_number and same_section:
+                    response = self._read_persisted(invoice)
+                    self.db.commit()
+                    return response
+                raise HTTPException(status_code=409, detail={"code": "INVOICE_IMMUTABLE"})
+            invoice.invoice_section = invoice_section if invoice_section is not None else (invoice.invoice_section or "")
+            invoice.invoice_number = invoice_number or invoice.invoice_number or self._next_number(
+                current_user.id, invoice.invoice_year, invoice.invoice_section
+            )
+            invoice.status = InvoiceStatus.READY
+            invoice.issued_at = datetime.now(timezone.utc)
+            self.db.flush()
+            InvoiceDocumentService(self.db).capture_snapshot(invoice_id)
+            VatMovementService(self.db).create_from_active_invoice(invoice_id)
+            response = self._read_persisted(invoice)
+            self.db.commit()
+            return response
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise HTTPException(status_code=409, detail={"code": "INVOICE_CONFLICT"}) from exc
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _read_persisted(self, invoice: Invoice) -> InvoiceRead:
+        client_id = invoice.customer_id or invoice.client_id
+        client = self.db.get(Client, client_id) if client_id else None
+        if client is None:
+            raise HTTPException(status_code=409, detail={"code": "INVOICE_CLIENT_UNAVAILABLE"})
+        lines = list(self.db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == invoice.id).order_by(InvoiceLine.line_number)))
+        summaries = list(self.db.scalars(select(InvoiceVatSummary).where(InvoiceVatSummary.invoice_id == invoice.id)))
+        attachments = list(self.db.scalars(select(InvoiceDocument).where(InvoiceDocument.invoice_id == invoice.id, InvoiceDocument.xml_block == "ALLEGATI")))
+        documents = list(self.db.scalars(select(InvoiceDocument).where(InvoiceDocument.invoice_id == invoice.id, InvoiceDocument.xml_block != "ALLEGATI")))
+        payment_details = self.db.get(InvoicePaymentDetails, invoice.id)
+        return InvoiceRead.model_validate(
+            self._serialize_invoice(invoice, client, lines, summaries, attachments, documents, payment_details)
+        )
 
     def list_invoices(self, current_user: User, page: int | None = None, per_page: int | None = None) -> InvoicesListResponse:
         self._ensure_user_can_issue(current_user)

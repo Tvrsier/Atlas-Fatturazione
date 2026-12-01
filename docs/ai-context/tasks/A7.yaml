@@ -61,11 +61,17 @@ authorization:
     human_review_required: true
     weekly_quota_reserve_percent: 40
   current_session: Solo pianificazione; nessun claim o esecuzione ora.
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
 assignment: null
 review: null
 integration: null
 created_on: '2026-10-26'
-updated_on: '2026-10-26'
+updated_on: '2026-12-01'
 history:
 - date: '2026-10-26'
   actor: baseline-bootstrap

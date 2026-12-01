@@ -1,5 +1,33 @@
 # Roadmap incrementale — proposta
 
+## Avanzamento corrente — 2026-12-01, D-040
+
+A15 in REV dopo 161 test backend WSL/PG18.4 passati; A5/A14 già REV. Docker WSL disponibile,
+nessun JOB o DONE attuale. Prossimo ordine tecnico consigliato: A8 (baseline Alembic su DB
+isolato), quindi A16/A17 (worker/passive robusti, XML unico/XSD e Fake SDI); contratti A1/A3
+in parallelo alla preparazione tecnica, senza avvii o deleghe automatiche da questa roadmap.
+Il bootstrap metadata usato da A15 non completa A8. Il piano notturno del 27 ottobre resta
+storico; nessuno scheduler è stato installato. [Verifiche A15](runs/A15-2026-12-01-wsl.md).
+
+
+## Consegna corrente — A15 e ambiente di test, 2026-12-01
+
+Autorizzazione generale D-038 registrata su tutti i task; i blocchi di requisiti/dipendenze
+non sono stati dichiarati risolti. A15 è ora BLK per assenza del runtime PostgreSQL locale:
+codice emissione/snapshot/numerazione/IVA e interfaccia implementati, prove DB ancora mancanti.
+Procedura sacrificabile preparata per D-039; nessun container, migrazione o DB condiviso toccato.
+16 test unitari backend e 35 frontend verdi; typecheck/build FE PASS, lint 0 errori/9 warning.
+Nessun JOB o DONE attuale; i riepiloghi sotto sono storici. Backlog corrente: 16 BLK, 10 RDY, 2 REV, 10 TODO.
+File di codice e documentazione allineati Windows/WSL; ambienti e storie Git restano separati.
+Dettagli e limiti nel [rapporto A15](runs/A15-2026-12-01-codex.md).
+
+
+Aggiornamento 2026-12-01: D-037 sincronizza i workspace. A5/A14 sono REV; A13 TODO;
+A15–A17 RDY secondo fonte Cowork. Gli indirizzi C1–C10 sono D-025–D-034, con dettagli ADR
+ancora aperti. Il piano A7/A8/A9 del 27 ottobre sotto è storico: nessuna nuova data o avvio
+automatico autorizzato dalla sincronizzazione. [Rapporto](runs/workspace-sync-2026-12-01.md).
+
+
 Approvate la baseline e le direzioni ambienti/simulazione/obiettivo autonomo D-007–D-011,
 **non le implementazioni seguenti**. DEV/integrazione su KatanaLab, PROD AWS; TEST AWS differito.
 D-014 autorizza A8; D-015 aggiunge A7 e A9 in RDY/LIGHT per la notte 26–27 ottobre 2026. Gli altri task restano TODO/BLK. Nessuna esecuzione attuale o scheduler attivato.

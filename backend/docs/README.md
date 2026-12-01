@@ -23,3 +23,5 @@ Le guide specifiche del generatore XML restano accanto al relativo modulo e ai t
 ## Regola di aggiornamento
 
 Ogni modifica a una API deve aggiornare insieme codice, modelli, test, schema JSON applicabile e consumer frontend. Evitare nuove copie manuali dello stesso schema in repository diversi.
+
+- [PostgreSQL sacrificabile e test senza .env](isolated-tests.md): procedura locale, non DEV/PROD.

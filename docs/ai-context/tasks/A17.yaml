@@ -1,0 +1,54 @@
+schema_version: 1
+id: A17
+title: Generazione XML unica con gate XSD e Fake SDI stateful
+description: Blocco di lavoro sul codice autorizzato dal PM il 2026-12-01.
+status: RDY
+priority: P0
+classification:
+- A
+- B
+dependencies: []
+scope:
+  in:
+  - 'Unificare XML API con il modulo FatturaPA: formato FPR12/FPA12 e regime fiscale dinamici'
+  - Validazione XSD bloccante prima dell'emissione
+  - 'Fake SDI stateful leggero secondo FAKE_SDI_PLAN (A9/A10): successo, scarto, timeout dopo ricezione,
+    notifiche'
+  out:
+  - Commit, push, deploy o provisioning AWS senza istruzione PM
+  - Invii SDI reali
+  - Promozione a DONE da parte dell'agente
+acceptance_criteria:
+- XML API valido contro XSD per scenari FPR12/FPA12 e regimi di test
+- Emissione rifiutata se XSD non valido
+- Scenari fake deterministici in test, nessuna chiamata SDI reale
+- Rapporto in runs/ e consegna in REV per revisione PM
+references:
+- backend/app/modules/invoices/documents/xml_generator.py
+- backend/app/modules/invoices/xml/service.py
+- docs/ai-context/FAKE_SDI_PLAN.md
+blocking_decisions: []
+blocked_reason: null
+owner_role: Sviluppatore (Claude) con revisione PM
+authorization:
+  by: PM
+  date: '2026-12-01'
+  source: 'Chat Cowork 2026-12-01: selezione PM dei blocchi di lavoro sul codice'
+  scope: Implementazione nel working tree, senza commit/push/deploy; test su PostgreSQL locale usa-e-getta
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+assignment: null
+review: null
+integration: null
+created_on: '2026-12-01'
+updated_on: '2026-12-01'
+history:
+- date: '2026-12-01'
+  actor: PM
+  from: null
+  to: RDY
+  reason: 'Atto PM trascritto da Claude (Cowork): autorizzazione in chat 2026-12-01'

@@ -426,3 +426,36 @@ Errori da restituire
 ---
 
 Se vuoi, posso anche trasformare questo documento in una tabella per endpoint con colonne `Metodo`, `Request`, `Response`, `Errori`, `Note`, così diventa ancora più leggibile per il backend.
+
+## Lifecycle emissione e documenti — aggiornamento 2026-12-01
+
+`POST /invoices` accetta `invoiceNumber` omesso/null/vuoto per numerazione automatica e
+`invoiceSection` opzionale (default stringa vuota). Numeri manuali restano compatibili;
+la sequenza automatica usa interi decimali per azienda/anno/sezionale, ignora i numeri
+alfanumerici esistenti e non inventa un formato fiscale. Il lock transazionale sull'azienda
+serializza assegnazioni; il vincolo univoco a DB resta la difesa finale (409 INVOICE_CONFLICT).
+I numeri esplicitati o assegnati alle bozze restano riservati dall'indice esistente.
+
+`mode=1` salva una bozza senza movimenti IVA o snapshot. `mode=0` crea READY con
+issuedAt e snapshot documentale nello stesso commit dei movimenti IVA. READY significa
+emessa/in elaborazione, non inviata allo SDI. Il worker documentale attuale è in-process,
+non una coda durevole SDI; la robustezza distribuita resta nel backlog.
+
+`POST /invoices/{invoice_id}/issue`, autenticato e tenant-scoped, riceve JSON `{}` oppure
+`{"invoiceNumber":"7","invoiceSection":"A"}`. DRAFT→READY assegna/controlla numero e
+congela i dati. Un retry su READY/ISSUED con gli stessi parametri restituisce 200 senza
+nuovi movimenti; cambiare numero/sezionale o emettere stati diversi dà 409 INVOICE_IMMUTABLE.
+UUID assente o di altro tenant dà 404 INVOICE_NOT_FOUND. Account inattivo dà 403.
+Il frontend espone Emetti su desktop/mobile e mantiene bozza/errore in caso di fallimento.
+
+Download: `GET /api/v1/invoices/id/{invoice_id}/pdf` e `/xml` identificano univocamente
+la fattura e verificano l'azienda. I path legacy `/{invoice_number}/pdf|xml` restano:
+409 AMBIGUOUS_INVOICE_NUMBER su più corrispondenze, `?year=` filtra l'anno ma non risolve
+sezionali distinti nello stesso anno; in quel caso usare UUID. FileResponse mantiene nome
+fattura, content type PDF/XML e controllo di presenza/generazione.
+
+I nuovi documenti emessi usano `invoice_metadata.document_snapshot_v1`; Decimal in stringa,
+identità della fattura verificata alla lettura. Cache sotto `issued/<UUID>/`, separata dalle
+bozze, per evitare di servire un documento pre-emissione dopo il congelamento.
+I record storici senza snapshot mantengono il comportamento precedente: nessun backfill o
+ricostruzione retroattiva inventata. Gate XSD e invio reale non sono introdotti da A15.

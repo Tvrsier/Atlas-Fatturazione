@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models.user import User
 from app.db.session import get_db
 from app.modules.auth.router import get_current_user
-from app.modules.invoices.schemas.api import ClientsListResponse, InvoiceCreateRequest, InvoiceRead, InvoicesListResponse
+from app.modules.invoices.schemas.api import ClientsListResponse, InvoiceCreateRequest, InvoiceIssueRequest, InvoiceRead, InvoicesListResponse
 from app.modules.invoices.services.invoice_service import InvoiceService
 from app.workers.invoice_documents import InvoiceDocumentJobDispatcher
 
@@ -26,8 +26,24 @@ def create_invoice(
 ) -> InvoiceRead:
     service = InvoiceService(db)
     response = service.create_invoice(current_user, payload, invoice_form_test=invoice_form_test)
-    if not service._is_test_mode(invoice_form_test):
+    if not service._is_test_mode(invoice_form_test) and response.status == "READY":
         InvoiceDocumentJobDispatcher(background_tasks).enqueue(invoice_id=UUID(response.id))
+    return response
+
+
+@router.post("/{invoice_id}/issue", response_model=InvoiceRead)
+def issue_invoice(
+    invoice_id: UUID,
+    payload: InvoiceIssueRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> InvoiceRead:
+    response = InvoiceService(db).issue_invoice(
+        current_user, invoice_id, invoice_number=payload.invoice_number,
+        invoice_section=payload.invoice_section,
+    )
+    InvoiceDocumentJobDispatcher(background_tasks).enqueue(invoice_id=invoice_id)
     return response
 
 

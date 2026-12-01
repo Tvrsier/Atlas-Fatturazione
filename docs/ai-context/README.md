@@ -1,5 +1,25 @@
 # Atlas — Baseline del contesto AI
 
+## Aggiornamento corrente — sincronizzazione 2026-12-01
+
+Sincronizzazione del 2026-12-01 (D-037): codice Claude, task A13–A17 e rapporti importati
+in WSL; contesto WSL preservato e riportato anche in Windows. I file sincronizzati sono allineati,
+le storie Git restano diverse e non sono stati creati commit. [Rapporto](runs/workspace-sync-2026-12-01.md).
+
+
+## Workspace autorizzati — decisione PM del 2026-12-01 (D-024)
+
+Sono autorevoli entrambi i workspace: `E:\Projects\Atlas-Fatturazione` (Windows) e
+`/home/tvrsier/projects/Atlas-Fatturazione` (WSL). La decisione sostituisce il precedente
+vincolo di esclusività WSL e il divieto di usare la copia Windows; WSL resta valido.
+Per la chat corrente è selezionato il workspace Windows, dove sono presenti gli avanzamenti
+Claude da revisionare. Prima di ogni attività verificare percorso reale, root Git, branch,
+HEAD e working tree; non assumere copie sincronizzate né trasferire modifiche automaticamente.
+Il cambio di workspace non autorizza nuovi task, accessi DB/AWS, lettura di `.env`, commit o push.
+
+## Contenuto precedente — da leggere nel contesto della data indicata
+
+
 Ricostruzione documentale del 2026-10-26, autorizzata dal PM nella chat di recupero contesto.
 Base ispezionata: commit `f5ca4af8778186869d052766b6f542143e9efc30`, branch `main`.
 La baseline precedente è presente nel checkout WSL al commit

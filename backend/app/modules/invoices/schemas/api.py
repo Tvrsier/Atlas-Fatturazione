@@ -193,7 +193,8 @@ class InvoiceCreateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", populate_by_name=True)
 
     mode: InvoiceMode
-    invoice_number: str = Field(..., alias="invoiceNumber", min_length=1, max_length=20)
+    invoice_number: str | None = Field(default=None, alias="invoiceNumber", max_length=20)
+    invoice_section: str = Field(default="", alias="invoiceSection", max_length=20)
     issue_date: date = Field(..., alias="issueDate")
     currency: InvoiceCurrency
     document_type: DocumentType = Field(..., alias="documentType")
@@ -212,8 +213,8 @@ class InvoiceCreateRequest(BaseModel):
 
     @field_validator("invoice_number")
     @classmethod
-    def normalize_invoice_number(cls, value: str) -> str:
-        return value.strip()
+    def normalize_invoice_number(cls, value: str | None) -> str | None:
+        return (value.strip() or None) if value is not None else None
 
     @model_validator(mode="after")
     def validate_totals(self) -> "InvoiceCreateRequest":
@@ -231,6 +232,13 @@ class InvoiceCreateRequest(BaseModel):
             raise ValueError("total does not match subtotal + vatTotal")
         validate_payment_details_for_method(self.payment_method, self.payment_details)
         return self
+
+
+class InvoiceIssueRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", populate_by_name=True)
+
+    invoice_number: str | None = Field(default=None, alias="invoiceNumber", min_length=1, max_length=20)
+    invoice_section: str | None = Field(default=None, alias="invoiceSection", max_length=20)
 
 
 class InvoiceClientRead(BaseModel):

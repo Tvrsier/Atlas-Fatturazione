@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiPost, buildUrl, downloadInvoiceDocument, ENDPOINTS, API_HOST, API_PORT, API_PROTOCOL } from "@/lib/api";
 
+vi.mock("@/lib/env", async (original) => {
+  const actual = await original<typeof import("@/lib/env")>();
+  const config = { appEnv: "test", apiHost: "localhost", apiPort: "22000", apiProtocol: "http", useProxy: false };
+  return {
+    ...actual, APP_ENV: config.appEnv, API_HOST: config.apiHost,
+    API_PORT: config.apiPort, API_PROTOCOL: config.apiProtocol,
+    getApiBaseUrl: (path = "") => actual.resolveApiUrl(config, path),
+  };
+});
+
 const okJsonResponse = (payload: unknown = { success: true }) =>
   Promise.resolve({
     ok: true,
@@ -68,7 +78,7 @@ describe("src/lib/api", () => {
     const fetchMock = vi.fn(async () => response);
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await downloadInvoiceDocument("2026/026", "pdf", "test-token");
+    const result = await downloadInvoiceDocument({ number: "2026/026" }, "pdf", "test-token");
 
     expect(result).toBe(response);
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -88,11 +98,22 @@ describe("src/lib/api", () => {
     const fetchMock = vi.fn(async () => new Response(new Blob(["xml"]), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await downloadInvoiceDocument("FT-42", "xml", "test-token");
+    await downloadInvoiceDocument({ number: "FT-42" }, "xml", "test-token");
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
     expect(String(url)).toContain("/api/v1/invoices/FT-42/xml");
     expect(init?.headers).toMatchObject({ Accept: "application/xml" });
+  });
+
+  it("preferisce l'endpoint per id quando disponibile", async () => {
+    const fetchMock = vi.fn(async () => new Response(new Blob(["pdf"]), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const id = "3f2b8c1e-9a4d-4c7e-8f10-2b3c4d5e6f70";
+
+    await downloadInvoiceDocument({ id, number: "7" }, "pdf", "test-token");
+
+    const [url] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
+    expect(String(url)).toContain(`/api/v1/invoices/id/${id}/pdf`);
   });
 });
 

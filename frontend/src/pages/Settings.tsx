@@ -30,11 +30,11 @@ const Settings = () => {
           <div className="border border-border rounded-lg bg-card p-5 space-y-4">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Nome</label>
-              <Input value={user.name} readOnly className="bg-muted/50" />
+              <Input value={user?.name ?? ""} readOnly className="bg-muted/50" />
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">Email</label>
-              <Input value={user.email} readOnly className="bg-muted/50" />
+              <Input value={user?.email ?? ""} readOnly className="bg-muted/50" />
             </div>
           </div>
         </TabsContent>
@@ -93,7 +93,7 @@ const Settings = () => {
           <div className="border border-border rounded-lg bg-card p-5 space-y-4">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Ragione Sociale</label>
-              <Input value={typeof user.company === "string" ? user.company : ""} readOnly className="bg-muted/50" />
+              <Input value={typeof user?.company === "string" ? user.company : ""} readOnly className="bg-muted/50" />
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">P. IVA</label>

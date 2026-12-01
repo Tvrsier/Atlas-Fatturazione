@@ -1,0 +1,34 @@
+# Rapporto A14 (+A5) — Correzioni rapide
+
+- Task: A14, A5. Run: A14-2026-12-01. Agente: Claude (Cowork). Autorizzazione: PM, chat 2026-12-01.
+- Worktree: `E:\Projects\Atlas-Fatturazione`, `main`, commit iniziale `f169e13`; **non committato**.
+
+## Modifiche
+- **UI stato**: toast dopo emissione «Fattura emessa … in elaborazione» (non più «inviata»); elenco fatture mappa
+  `READY` → «Emessa · in elaborazione», `ISSUED` → «Emessa», `CANCELLED` → «Annullata» (prima mostrava il codice grezzo).
+- **Download documenti**: nuove route `GET /api/v1/invoices/id/{invoice_id}/{pdf|xml}` (tenant-scoped);
+  route legacy per numero ora restituisce **409 AMBIGUOUS_INVOICE_NUMBER** se il numero esiste in più anni/sezionali,
+  disambiguabile con `?year=`. Frontend usa l'id (fallback al numero se l'id non è un UUID).
+- **A5 typing/lint**: `strict: true` e `noFallthroughCasesInSwitch` in `tsconfig.app.json`; rimossi override permissivi
+  dal `tsconfig.json`; corretti 11 errori strict e 3 errori ESLint (interfacce vuote, `require` in tailwind config).
+  `noUnusedLocals/Parameters` lasciati disattivati (5 occorrenze minori, componenti shadcn).
+
+## File
+backend: `documents/{exceptions,repository,router,service}.py`, `tests/test_invoices_api.py` (+1 test).
+frontend: `lib/api.ts`, `pages/Invoices.tsx`, `pages/Settings.tsx`, `layouts/AuthenticatedLayout.tsx`, `lib/invoice.ts`,
+`components/StatusBadge.tsx`, `components/ui/{command,textarea}.tsx`, `i18n/translations/{it,en}.ts`,
+`test/api.test.ts` (+1 test), `tailwind.config.ts`, `tsconfig.json`, `tsconfig.app.json`.
+
+## Verifiche (VM locale, PostgreSQL 16 usa-e-getta con migrazioni 0001→0014 applicate da zero)
+| Controllo | Esito |
+|---|---|
+| backend `pytest` | 141 passed |
+| frontend `vitest run` | 33 passed |
+| frontend `tsc` strict | 0 errori |
+| frontend `eslint .` | 0 errori, 9 warning (react-refresh) |
+| frontend `vite build` | OK |
+
+## Note
+- KatanaLab (D-023) non raggiungibile dalla VM Cowork (`Network unreachable` verso la tailnet): test su DB locale.
+- Ambiente locale: estensione `pgcrypto` assente nel binario usato, sostituita da stub solo nella VM (PG16 ha `gen_random_uuid` nativo).
+- Contratto API: endpoint aggiunto; consumer aggiornati. Aggiornare `backend/docs/api-endpoints.md` e `frontend/docs/api-endpoints.md` in A1.

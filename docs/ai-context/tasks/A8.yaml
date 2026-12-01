@@ -4,8 +4,8 @@ title: Ricostruire e validare baseline Alembic iniziale
 description: Costruire una nuova revisione iniziale Alembic down_revision = None, indipendente dalle 14
   revisioni storiche e capace di creare l’intero schema applicativo su PostgreSQL 18 vuoto. Confrontare
   modelli SQLAlchemy, migrazioni storiche e oggetti SQL non espressi nei metadata. Conservare le 14 revisioni
-  come archivio non attivo. Preparazione e validazione isolate autorizzate dal PM per la prossima esecuzione
-  notturna, non per questa sessione e mai su atlas_dev.
+  come archivio non attivo. Preparazione e validazione isolate autorizzate dal PM; D-041 autorizza la
+  prosecuzione corrente dopo il checkpoint Git. Mai su atlas_dev.
 status: RDY
 priority: P0
 classification:
@@ -32,7 +32,7 @@ scope:
   - Eliminazione definitiva delle 14 revisioni storiche o uso di esse come catena attiva della nuova baseline
   - Commit e push automatici; impostazione DONE da parte dell’agente
   - Lettura, stampa, modifica o versionamento di backend/.env senza autorizzazione PM esplicita
-  - Esecuzione di A8 nella sessione di pianificazione corrente o creazione di uno scheduler
+  - Creazione di uno scheduler o applicazione della baseline ad atlas_dev
 acceptance_criteria:
 - Nuova revisione iniziale down_revision = None indipendente dalla storia 0001-0014 e capace di creare
   l’intero schema applicativo su PostgreSQL 18 vuoto
@@ -91,12 +91,25 @@ authorization:
       in DECISIONS.md D-015.'
   live_validation_gate: Nessun accesso atlas_dev/PROD o uso implicito backend/.env. Se il target temporaneo
     non è predisponibile in sicurezza senza nuovi permessi, stop live e JOB→BLK dopo consegna statica.
-  current_session: Solo backlog e pianificazione; non avviare A8, Alembic, test o DB.
+  current_session: 'D-041: avvio A8 autorizzato dopo commit/push del checkpoint attuale; solo PostgreSQL
+    temporaneo isolato, nessun accesso .env o DEV.'
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+  execution_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'D-041: commit/push lavoro attuale e prosecuzione dei prossimi passi, a partire da A8'
+    scheduling_override: Autorizzata esecuzione corrente; finestra del 27 ottobre preservata solo come
+      storia.
 assignment: null
 review: null
 integration: null
 created_on: '2026-10-26'
-updated_on: '2026-10-26'
+updated_on: '2026-12-01'
 history:
 - date: '2026-10-26'
   actor: baseline-bootstrap

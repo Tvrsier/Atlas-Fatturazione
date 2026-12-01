@@ -1,5 +1,71 @@
 # Stato corrente verificato
 
+## Stato complessivo corrente — 2026-12-01, dopo verifica A15 in WSL
+
+- Contesto AI/policy/backlog recuperati; entrambe le workdir autorizzate (D-024).
+- Lavoro Claude recuperato e sincronizzato Windows/WSL (D-037), originali e mappa ID
+  decisionali conservati. D-038 autorizza lo sviluppo dell'intero backlog, senza inventare
+  requisiti o dichiarare dipendenze/accettazioni soddisfatte.
+- Codice Claude presente: download per UUID e ambiguità per numero, etichette stato corrette,
+  strict TypeScript e correzioni lint. A5/A14 restano REV, non approvati o integrati dal PM.
+- A15 implementato: emissione bozze desktop/mobile, snapshot PDF/XML, IVA solo all'emissione,
+  numerazione e conflitti, retry emissione idempotente. **A15 REV**, blocco Docker rimosso.
+- Docker Engine 29.10.1/Compose v5.8.1 installati e daemon attivo in Ubuntu WSL; PostgreSQL 18.4
+  isolato usato per test, poi container/rete sacrificabili rimossi. Nessun Docker Desktop Windows.
+- Verifiche attuali WSL: **161 test backend passati**, inclusi concorrenza, rollback,
+  cache bozza/emessa, snapshot XML e testo PDF dopo variazione anagrafiche/pagamento, tenant.
+  Frontend precedente, stesso codice applicativo: 35 test/typecheck/build PASS, lint 0 errori
+  e 9 warning preesistenti; non rieseguito in WSL in questa run.
+- Backlog: 3 REV, 10 RDY, 0 JOB, 15 BLK, 10 TODO, 0 DONE. Nessun task DONE; revisione e integrazione restano del PM.
+- A8 (nuova baseline Alembic) resta RDY, non implementato o validato: A15 ha usato metadata
+  JSONB già esistenti, nessuna nuova migration necessaria. Non confondere bootstrap metadata
+  con applicazione di migrazioni. A16/A17, Fake SDI stateful, Cognito/tenancy/deleghe,
+  qualificazione SDI e readiness AWS restano da realizzare nei rispettivi perimetri.
+- Git: Windows main/f169e13, WSL main/d1c63d5; file aggiornati allineati ma storie Git diverse,
+  working tree non puliti e nessun commit/push/deploy. `.env`, atlas_dev e AWS non toccati.
+
+Rapporti: [sincronizzazione](runs/workspace-sync-2026-12-01.md),
+[A15 implementazione e blocco iniziale](runs/A15-2026-12-01-codex.md),
+[A15 verifica WSL](runs/A15-2026-12-01-wsl.md). Le sezioni sotto sono snapshot precedenti:
+non sostituiscono questo riepilogo. Nessuna certificazione di prontezza alla produzione.
+
+
+## Consegna corrente — A15 e ambiente di test, 2026-12-01
+
+Autorizzazione generale D-038 registrata su tutti i task; i blocchi di requisiti/dipendenze
+non sono stati dichiarati risolti. A15 è ora BLK per assenza del runtime PostgreSQL locale:
+codice emissione/snapshot/numerazione/IVA e interfaccia implementati, prove DB ancora mancanti.
+Procedura sacrificabile preparata per D-039; nessun container, migrazione o DB condiviso toccato.
+16 test unitari backend e 35 frontend verdi; typecheck/build FE PASS, lint 0 errori/9 warning.
+Nessun JOB o DONE attuale; i riepiloghi sotto sono storici. Backlog corrente: 16 BLK, 10 RDY, 2 REV, 10 TODO.
+File di codice e documentazione allineati Windows/WSL; ambienti e storie Git restano separati.
+Dettagli e limiti nel [rapporto A15](runs/A15-2026-12-01-codex.md).
+
+
+## Aggiornamento corrente — sincronizzazione 2026-12-01
+
+Stato sincronizzato il 2026-12-01 (D-037): download PDF/XML per UUID e gestione ambiguità
+per numero, etichette READY/ISSUED/CANCELLED e strict TypeScript presenti nel codice Claude.
+A5/A14 sono REV; A15–A17 RDY ma non implementati da questa sincronizzazione.
+La nuova baseline Alembic A8 e il progetto fake A9 restano attività pianificate, non completate.
+Gli esiti 141 test BE, 33 FE e build sono riportati da Claude su VM/PG16, non rieseguiti qui
+né equivalenti a validazione PostgreSQL 18. [Rapporto Claude](runs/A14-2026-12-01.md).
+Le osservazioni applicative del 26 ottobre sotto possono essere superate da queste modifiche.
+
+
+## Workspace autorizzati — decisione PM del 2026-12-01 (D-024)
+
+Sono autorevoli entrambi i workspace: `E:\Projects\Atlas-Fatturazione` (Windows) e
+`/home/tvrsier/projects/Atlas-Fatturazione` (WSL). La decisione sostituisce il precedente
+vincolo di esclusività WSL e il divieto di usare la copia Windows; WSL resta valido.
+Per la chat corrente è selezionato il workspace Windows, dove sono presenti gli avanzamenti
+Claude da revisionare. Prima di ogni attività verificare percorso reale, root Git, branch,
+HEAD e working tree; non assumere copie sincronizzate né trasferire modifiche automaticamente.
+Il cambio di workspace non autorizza nuovi task, accessi DB/AWS, lettura di `.env`, commit o push.
+
+## Contenuto precedente — da leggere nel contesto della data indicata
+
+
 Baseline originaria: 2026-10-26, `f5ca4af8778186869d052766b6f542143e9efc30`.
 Workspace WSL verificato il 2026-10-26, HEAD `f169e13f25117da08bcd9a07a2fd328bb8698c5d`,
 branch `main`, working tree inizialmente pulito. L'analisi applicativa sotto resta quella

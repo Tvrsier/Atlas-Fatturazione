@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db.models.invoice import Invoice, InvoiceVatSummary, PassiveInvoice, PassiveInvoiceVatSummary, VatMovement, VatPeriod
-from app.modules.invoices.domain.enums import EsigibilitaIVA
+from app.modules.invoices.domain.enums import EsigibilitaIVA, InvoiceStatus
 from app.modules.vat.services.vat_period_service import VatPeriodService
 
 logger = logging.getLogger("AtlasFatturazione")
@@ -42,6 +42,9 @@ class VatMovementService:
         invoice = self.db.get(Invoice, invoice_id)
         if not invoice:
             raise ValueError(f"Invoice not found: {invoice_id}")
+
+        if invoice.status not in {InvoiceStatus.READY, InvoiceStatus.ISSUED}:
+            return []
 
         period = self._get_open_period_for_active_invoice(invoice)
         vat_summaries = self._get_active_invoice_vat_summaries(invoice_id)

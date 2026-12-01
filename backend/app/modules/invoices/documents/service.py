@@ -16,10 +16,16 @@ from app.config.settings import get_settings
 from app.db.models.invoice import Client, Invoice, InvoiceDocument, InvoiceLine, InvoicePayment, InvoicePaymentDetails, InvoiceVatSummary
 from app.db.models.user import User, UserAddress
 from app.modules.invoices.documents.dto import AddressDTO, InvoiceDocumentDTO, InvoiceLineDTO, PartyDTO, PaymentDetailsDTO, RelatedDocumentDTO, VatSummaryDTO
-from app.modules.invoices.documents.exceptions import InvalidInvoiceNumberError, InvoiceDocumentGenerationError, InvoiceNotFoundError
+from app.modules.invoices.documents.exceptions import (
+    AmbiguousInvoiceNumberError,
+    InvalidInvoiceNumberError,
+    InvoiceDocumentGenerationError,
+    InvoiceNotFoundError,
+)
 from app.modules.invoices.documents.paths import get_invoice_pdf_path, get_invoice_xml_path
 from app.modules.invoices.documents.pdf_generator import build_invoice_pdf
 from app.modules.invoices.documents.repository import InvoiceRepository
+from app.modules.invoices.documents.snapshot import SNAPSHOT_KEY, freeze_document, restore_document
 from app.modules.invoices.documents.xml_generator import build_invoice_xml
 
 DocumentType = Literal["pdf", "xml"]
@@ -64,9 +70,13 @@ class InvoiceDocumentService:
         if not requested_types.issubset({"pdf", "xml"}):
             raise InvoiceDocumentGenerationError("Unsupported document type")
         dto = self._build_dto(invoice_id)
+        invoice = self.session.get(Invoice, invoice_id)
+        if invoice is None:
+            raise InvoiceNotFoundError()
+        root = self._storage_root(invoice)
         paths: dict[DocumentType, Path] = {
-            "pdf": get_invoice_pdf_path(self.root, dto.invoice_id, dto.invoice_number),
-            "xml": get_invoice_xml_path(self.root, dto.invoice_id, dto.invoice_number),
+            "pdf": get_invoice_pdf_path(root, dto.invoice_id, dto.invoice_number),
+            "xml": get_invoice_xml_path(root, dto.invoice_id, dto.invoice_number),
         }
         paths[next(iter(requested_types))].parent.mkdir(parents=True, exist_ok=True)
 
@@ -100,13 +110,35 @@ class InvoiceDocumentService:
         authenticated_company_id: UUID,
         invoice_number: str,
         document_type: DocumentType,
+        invoice_year: int | None = None,
     ) -> InvoiceDownload:
         number = self._validate_invoice_number(invoice_number)
-        invoice = self.repository.get_by_number_for_company(company_id=authenticated_company_id, invoice_number=number)
-        if invoice is None:
+        matches = self.repository.list_by_number_for_company(
+            company_id=authenticated_company_id, invoice_number=number, invoice_year=invoice_year
+        )
+        if not matches:
             raise InvoiceNotFoundError()
+        if len(matches) > 1:
+            raise AmbiguousInvoiceNumberError()
+        return await self._download(matches[0], document_type)
+
+    async def get_for_download_by_id(
+        self,
+        *,
+        authenticated_company_id: UUID,
+        invoice_id: UUID,
+        document_type: DocumentType,
+    ) -> InvoiceDownload:
+        invoice = self.repository.get_by_id_for_company(company_id=authenticated_company_id, invoice_id=invoice_id)
+        if invoice is None or not invoice.invoice_number:
+            raise InvoiceNotFoundError()
+        return await self._download(invoice, document_type)
+
+    async def _download(self, invoice: Invoice, document_type: DocumentType) -> InvoiceDownload:
         invoice_id = cast(UUID, invoice.id)
-        path = get_invoice_pdf_path(self.root, invoice_id, number) if document_type == "pdf" else get_invoice_xml_path(self.root, invoice_id, number)
+        number = cast(str, invoice.invoice_number)
+        root = self._storage_root(invoice)
+        path = get_invoice_pdf_path(root, invoice_id, number) if document_type == "pdf" else get_invoice_xml_path(root, invoice_id, number)
         if not self._is_usable(path):
             await self.generate_documents(invoice_id=invoice_id, document_types={document_type}, origin="download_regeneration")
         if not self._is_usable(path):
@@ -116,6 +148,10 @@ class InvoiceDocumentService:
             media_type="application/pdf" if document_type == "pdf" else "application/xml",
             download_name=f"{number}.{document_type}",
         )
+
+    def _storage_root(self, invoice: Invoice) -> Path:
+        # A cached draft must never be served as the frozen issued document.
+        return self.root / "issued" if SNAPSHOT_KEY in (invoice.invoice_metadata or {}) else self.root
 
     @staticmethod
     def _validate_invoice_number(value: str) -> str:
@@ -151,10 +187,24 @@ class InvoiceDocumentService:
         finally:
             temporary.unlink(missing_ok=True)
 
+    def capture_snapshot(self, invoice_id: UUID) -> None:
+        invoice = self.session.get(Invoice, invoice_id)
+        if invoice is None:
+            raise InvoiceNotFoundError()
+        metadata = invoice.invoice_metadata or {}
+        if SNAPSHOT_KEY in metadata:
+            # Validate an existing snapshot; never silently replace it.
+            restore_document(metadata[SNAPSHOT_KEY], invoice_id=invoice_id)
+            return
+        document = self._build_dto(invoice_id)
+        invoice.invoice_metadata = {**metadata, SNAPSHOT_KEY: freeze_document(document)}
+
     def _build_dto(self, invoice_id: UUID) -> InvoiceDocumentDTO:
         invoice = self.session.get(Invoice, invoice_id)
         if invoice is None or invoice.deleted_at is not None or not invoice.invoice_number:
             raise InvoiceNotFoundError()
+        if SNAPSHOT_KEY in (invoice.invoice_metadata or {}):
+            return restore_document(invoice.invoice_metadata[SNAPSHOT_KEY], invoice_id=invoice_id)
         seller = self.session.get(User, invoice.company_id)
         client_id = invoice.customer_id or invoice.client_id
         customer = self.session.get(Client, client_id) if client_id else None

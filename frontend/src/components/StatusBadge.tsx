@@ -9,6 +9,9 @@ interface StatusBadgeProps {
 const statusStyles: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
   bozza: "bg-muted text-muted-foreground",
+  ready: "bg-warning/10 text-warning",
+  issued: "bg-primary/10 text-primary",
+  cancelled: "bg-muted text-muted-foreground",
   sent: "bg-primary/10 text-primary",
   inviata: "bg-primary/10 text-primary",
   accepted: "bg-success/10 text-success",

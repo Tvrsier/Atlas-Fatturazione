@@ -4,7 +4,7 @@ title: Specificare idempotenza e retry durevoli
 description: 'Attività futura da analizzare o autorizzare: Invarianti chiavi/claim/ack, errori permanenti/temporanei,
   partial batch e finestre di crash con questioni C4/C9/C10 aperte. La creazione di questo file non autorizza
   la sua esecuzione.'
-status: TODO
+status: RDY
 priority: P0
 classification:
 - A
@@ -31,15 +31,32 @@ references:
 blocking_decisions: []
 blocked_reason: null
 owner_role: Sviluppatore con revisione PM
-authorization: null
+authorization:
+  backlog_authorization:
+    by: PM
+    date: '2026-12-01'
+    source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+    limits: Nessun DONE automatico, deploy, invio reale, accesso implicito .env o modifica database condivisi;
+      informazioni e dipendenze ancora mancanti da esplicitare.
+  by: PM
+  date: '2026-12-01'
+  source: 'Chat Atlas: autorizzo l’intero backlog per terminare il codice; DECISIONS.md D-038'
+  scope: Sviluppo/specifica entro scope del task e requisiti disponibili; verifiche isolate, nessun deploy
+    o invio reale.
 assignment: null
 review: null
 integration: null
 created_on: '2026-10-26'
-updated_on: '2026-10-26'
+updated_on: '2026-12-01'
 history:
 - date: '2026-10-26'
   actor: baseline-bootstrap
   from: null
   to: TODO
   reason: Creazione documentale autorizzata dal PM; attività futura non autorizzata, nessun claim.
+- date: '2026-12-01'
+  actor: PM
+  from: TODO
+  to: RDY
+  reason: 'D-038: autorizzazione generale trascritta; attività di analisi/specifica con scope già presente,
+    nessuna dipendenza bloccante.'

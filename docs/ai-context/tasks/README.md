@@ -1,5 +1,11 @@
 # Backlog operativo — protocollo approvato dal PM
 
+Aggiornamento 2026-12-01: D-037 sincronizza i workspace. A5/A14 sono REV; A13 TODO;
+A15–A17 RDY secondo fonte Cowork. Gli indirizzi C1–C10 sono D-025–D-034, con dettagli ADR
+ancora aperti. Il piano A7/A8/A9 del 27 ottobre sotto è storico: nessuna nuova data o avvio
+automatico autorizzato dalla sincronizzazione. [Rapporto](../runs/workspace-sync-2026-12-01.md).
+
+
 Fonte: messaggio PM di approvazione della ricostruzione, registrato come D-003 in
 [DECISIONS.md](../DECISIONS.md). Un file YAML per attività, con ID stabile e schema versione 1.
 I task iniziali sono tutti TODO o BLK: non c'è alcuna autorizzazione di sviluppo autonoma.

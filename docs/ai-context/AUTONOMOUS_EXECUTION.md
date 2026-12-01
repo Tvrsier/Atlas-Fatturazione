@@ -1,5 +1,11 @@
 # Esecuzione autonoma — obiettivo futuro, non implementazione
 
+Aggiornamento 2026-12-01: D-037 sincronizza i workspace. A5/A14 sono REV; A13 TODO;
+A15–A17 RDY secondo fonte Cowork. Gli indirizzi C1–C10 sono D-025–D-034, con dettagli ADR
+ancora aperti. Il piano A7/A8/A9 del 27 ottobre sotto è storico: nessuna nuova data o avvio
+automatico autorizzato dalla sincronizzazione. [Rapporto](runs/workspace-sync-2026-12-01.md).
+
+
 Fonte: D-010/D-011 nel [registro](DECISIONS.md), messaggio PM del 2026-10-26.
 Il [protocollo task](tasks/README.md) resta invariato: solo PM imposta RDY e DONE,
 agenti soltanto RDY→JOB e JOB→REV/BLK; revisione umana obbligatoria prima dell'integrazione.

@@ -13,6 +13,10 @@ from app.modules.invoices.documents.paths import get_invoice_pdf_path, get_invoi
 from app.modules.invoices.documents.pdf_generator import build_invoice_pdf
 from app.modules.invoices.documents.service import InvoiceDocumentService
 from app.modules.invoices.documents.xml_generator import build_invoice_xml
+from app.modules.invoices.documents.snapshot import SNAPSHOT_KEY, freeze_document, restore_document
+from app.modules.invoices.documents.exceptions import InvoiceDocumentGenerationError
+from app.db.models.invoice import Invoice
+from sqlalchemy.orm import Session
 
 
 @pytest.fixture()
@@ -49,3 +53,48 @@ def test_atomic_write_replaces_file(tmp_path: Path) -> None:
     InvoiceDocumentService._atomic_write(path, b"new")
     assert path.read_bytes() == b"new"
     assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_snapshot_preserves_decimal_precision_and_generated_xml(document_dto: InvoiceDocumentDTO) -> None:
+    snapshot = freeze_document(document_dto)
+    assert snapshot["total_amount"] == "122"
+    restored = restore_document(snapshot, invoice_id=document_dto.invoice_id)
+    assert restored == document_dto
+    assert build_invoice_xml(restored) == build_invoice_xml(document_dto)
+
+
+def test_snapshot_rejects_wrong_invoice_and_corrupt_data(document_dto: InvoiceDocumentDTO) -> None:
+    with pytest.raises(InvoiceDocumentGenerationError):
+        restore_document(freeze_document(document_dto), invoice_id=uuid4())
+    with pytest.raises(InvoiceDocumentGenerationError):
+        restore_document({"invoice_id": str(document_dto.invoice_id)}, invoice_id=document_dto.invoice_id)
+
+
+def test_regeneration_uses_snapshot_without_loading_current_parties(
+    document_dto: InvoiceDocumentDTO, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    invoice = Invoice(
+        id=document_dto.invoice_id, invoice_number=document_dto.invoice_number,
+        invoice_metadata={SNAPSHOT_KEY: freeze_document(document_dto)},
+    )
+    with Session() as session:
+        def find_invoice(model: type[Invoice], key: object) -> Invoice:
+            assert model is Invoice, "Snapshot regeneration must not load current party data"
+            assert key == invoice.id
+            return invoice
+
+        monkeypatch.setattr(session, "get", find_invoice)
+        service = InvoiceDocumentService(session, root=tmp_path)
+        assert service._storage_root(invoice) == tmp_path / "issued"
+        assert service._build_dto(invoice.id) == document_dto
+        service.capture_snapshot(invoice.id)
+        assert service._build_dto(invoice.id) == document_dto
+
+
+def test_draft_cache_is_separate_from_issued_document(tmp_path: Path) -> None:
+    with Session() as session:
+        service = InvoiceDocumentService(session, root=tmp_path)
+        invoice = Invoice(invoice_metadata={})
+        assert service._storage_root(invoice) == tmp_path
+        invoice.invoice_metadata = {SNAPSHOT_KEY: {}}
+        assert service._storage_root(invoice) == tmp_path / "issued"

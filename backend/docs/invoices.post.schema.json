@@ -7,7 +7,6 @@
   "additionalProperties": false,
   "required": [
     "mode",
-    "invoiceNumber",
     "issueDate",
     "currency",
     "documentType",
@@ -21,13 +20,19 @@
   "properties": {
     "mode": {
       "type": "integer",
-      "enum": [0, 1],
+      "enum": [
+        0,
+        1
+      ],
       "description": "0 = send, 1 = draft"
     },
     "invoiceNumber": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 20
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 20,
+      "default": null
     },
     "issueDate": {
       "type": "string",
@@ -35,7 +40,12 @@
     },
     "currency": {
       "type": "string",
-      "enum": ["EUR", "USD", "GBP", "CHF"]
+      "enum": [
+        "EUR",
+        "USD",
+        "GBP",
+        "CHF"
+      ]
     },
     "documentType": {
       "type": "string",
@@ -141,23 +151,83 @@
     },
     "esigibilitaIva": {
       "type": "string",
-      "enum": ["I", "D", "S"],
+      "enum": [
+        "I",
+        "D",
+        "S"
+      ],
       "description": "Esigibilità IVA: I = immediata, D = differita, S = split payment"
+    },
+    "invoiceSection": {
+      "type": "string",
+      "maxLength": 20,
+      "default": ""
     }
   },
   "$defs": {
     "paymentDetails": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "additionalProperties": false,
       "properties": {
-        "beneficiary": { "type": ["string", "null"], "maxLength": 200 },
-        "financialInstitution": { "type": ["string", "null"], "maxLength": 200 },
-        "iban": { "type": ["string", "null"], "maxLength": 34 },
-        "abi": { "type": ["string", "null"], "pattern": "^\\d{5}$" },
-        "cab": { "type": ["string", "null"], "pattern": "^\\d{5}$" },
-        "bic": { "type": ["string", "null"], "maxLength": 11 },
-        "paymentCode": { "type": ["string", "null"], "maxLength": 60 },
-        "postalOfficeCode": { "type": ["string", "null"], "maxLength": 20 }
+        "beneficiary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "financialInstitution": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "iban": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 34
+        },
+        "abi": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{5}$"
+        },
+        "cab": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{5}$"
+        },
+        "bic": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 11
+        },
+        "paymentCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "postalOfficeCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 20
+        }
       }
     },
     "client": {
@@ -174,7 +244,11 @@
       "properties": {
         "clientType": {
           "type": "string",
-          "enum": ["private", "company", "public_administration"]
+          "enum": [
+            "private",
+            "company",
+            "public_administration"
+          ]
         },
         "firstName": {
           "type": "string",
@@ -235,7 +309,11 @@
             }
           },
           "then": {
-            "required": ["firstName", "lastName", "taxCode"],
+            "required": [
+              "firstName",
+              "lastName",
+              "taxCode"
+            ],
             "properties": {
               "pec": {
                 "type": "string",
@@ -252,12 +330,20 @@
           "if": {
             "properties": {
               "clientType": {
-                "enum": ["company", "public_administration"]
+                "enum": [
+                  "company",
+                  "public_administration"
+                ]
               }
             }
           },
           "then": {
-            "required": ["companyName", "vatNumber", "pec", "recipientCode"],
+            "required": [
+              "companyName",
+              "vatNumber",
+              "pec",
+              "recipientCode"
+            ],
             "properties": {
               "pec": {
                 "type": "string",
@@ -351,7 +437,9 @@
             }
           },
           "then": {
-            "required": ["nature"]
+            "required": [
+              "nature"
+            ]
           }
         }
       ]
@@ -359,7 +447,12 @@
     "attachment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["fileName", "mimeType", "contentBase64", "size"],
+      "required": [
+        "fileName",
+        "mimeType",
+        "contentBase64",
+        "size"
+      ],
       "properties": {
         "fileName": {
           "type": "string",
